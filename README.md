@@ -113,6 +113,8 @@ More screens: [docs/features.md](docs/features.md) and [docs/images/screens](doc
   Portuguese and Dutch partly translated. [More](docs/languages.md)
 - **Start-up indicator** – a small chip and/or the camera's lamp shows that NOVA is starting and when it is ready.
 - **Settings are saved automatically** on the card.
+- **Settings profiles** – save up to 8 NOVA configurations on the card and switch between them from *Tools >
+  Profiles* or one camera Fn button (**Profile: next**).
 - **Shutter count** in *About*.
 
 ### Connectivity

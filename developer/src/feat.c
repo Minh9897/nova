@@ -258,7 +258,9 @@ static int ql_install(void)                                             /* 0 ok,
     }
     u8 *t = &ql_list[8 * n]; for (int b = 0; b < 8; b++) t[b] = 0; t[0] = 0xff; t[1] = 0xff;
     vq_dbg[1] = added;
+#ifdef __arm__
     __asm volatile("dmb ish" ::: "memory");
+#endif
     ql_point((u32)ql_list); vq_dbg[2]++; ql_on = 1;
     return 0;
 }
@@ -348,7 +350,9 @@ static int qv_install(void)
     if (p_peek32(QV_CMP) != 0xd03e2802u) { vq_dbg[6] |= 0x100; return -1; }
     if (p_peek32(QV_LIT0) != QV_TAB0 || p_peek32(QV_LIT1) != QV_TAB1) { vq_dbg[6] |= 0x200; return -1; }
     if (qv_copy(QV_TAB0, qv_tab[0]) < 0 || qv_copy(QV_TAB1, qv_tab[1]) < 0) { vq_dbg[6] |= 0x400; return -1; }
+#ifdef __arm__
     __asm volatile("dmb ish" ::: "memory");
+#endif
     u32 a = (u32)qv_tab[0], b = (u32)qv_tab[1], w = 0xbf002802u;
     p_code_patch(QV_LIT0, (const u8 *)&a, 4); p_code_patch(QV_LIT1, (const u8 *)&b, 4);
     p_code_patch(QV_CMP, (const u8 *)&w, 4);                           /* cmp r0,#2 ; nop */
@@ -500,7 +504,9 @@ void feat_apply_video(void)
     if (cfg.vq == 0) { vq_want = 0; extern int c24_fix_extra; c24_fix_extra = 0; }
     if (cfg.vq == 0 && vq_saved >= 0) { if (vq_orig_ok) p_ui_call((u32)&vq_set_job | 1, 0, 1, 0, 0); else p_ui_call(QL_SET | 1, (u32)vq_saved, 0, 0, 0); vq_saved = -1; vq_dbg[5]++; set_status("Camera quality restored"); }
     if (cfg.vq == 0 && vq_saved < 0) { ql_remove(); qv_remove(); }     /* after the setter put a listed quality back */
+#ifndef CUBE_HOST
     br_apply();
+#endif
 }
 
 /* Synchro Scan (expo.c): exposure 1/(hz) s in Creative Video mode while the camera's Tv stays at the value it had when
@@ -1134,7 +1140,7 @@ void feat_screenshot(void)
     X(cm_s0,-100,100) X(cm_s1,-100,100) X(cm_s2,-100,100) X(cm_s3,-100,100) X(cm_s4,-100,100) X(cm_s5,-100,100) X(cm_s6,-100,100) X(cm_s7,-100,100) \
     X(film_var,0,4) X(grain,0,4) X(grain_type,0,1) X(lmonod,0,1) X(sscan_hz,2400,100000) X(cm_h0,-24,24) X(cm_h1,-24,24) X(cm_h2,-24,24) X(cm_h3,-24,24) X(cm_h4,-24,24) X(cm_h5,-24,24) X(cm_h6,-24,24) X(cm_h7,-24,24) \
     X(lut,0,MAXLUT) X(live,0,1) X(texture,0,3) X(cinelike,0,1) X(alc_off,0,1) X(ecm,0,1) X(cam_accent,0,5) \
-    X(vq,0,8) X(br4k,0,3) X(open_gate,0,1) X(c24,0,3) X(sscan,0,1) X(lang,0,NOVA_LANG_MAX)
+    X(vq,0,8) X(br4k,0,3) X(open_gate,0,1) X(c24,0,3) X(sscan,0,1) X(lang,0,NOVA_LANG_MAX) X(profile,0,NOVA_PROFILES)
 extern int og_uv; void og_uv_changed(void);
 /* settings that are not fields of cfg: {key, variable, min, max, default} */
 #define EXTRA_ITEMS(X) X(touch_ctl, menu_touch_on, 0, 1, 1) X(og_uv, og_uv, 0, 1, 0) X(webcam_hud, ucam_hud_on, 0, 1, 0) \
@@ -1351,6 +1357,106 @@ void feat_boot_apply(void)
     if (cfg_load_result < 0) feat_note(tr("NOVA.CFG damaged: defaults used"), 4000);
 }
 void feat_init(void) { feat_defaults(); luts_scan(); user_looks_scan(); feat_load(); i18n_init(); ucam_init(); }
+/* ---------- settings profiles (a:\NOVAP1.CFG .. NOVAP8.CFG) ----------
+ * A profile is a snapshot of the complete NOVA.CFG key=value text. NOVA.CFG stays the active configuration and keeps
+ * autosaving; cfg.profile records the slot last loaded / saved, so "Profile: next" can cycle through the saved slots.
+ * Loading resets to defaults first (keys missing from an older profile file get their defaults), applies every feature
+ * through the same functions the menu uses, and marks NOVA.CFG for saving once it is safe. Profile files are never
+ * overwritten by autosave: they change only with Save to slot / Delete slot. */
+static void prof_path(int slot, int temp, char *b)
+{
+    b[0] = 0; s_cat(b, "a:\\NOVAP"); int n = 0; while (b[n]) n++;
+    b[n++] = (char)('0' + slot); b[n] = 0;
+    s_cat(b + n, temp ? ".NEW" : ".CFG");
+}
+static int prof_read(int slot, char *buf)
+{
+    char path[20]; prof_path(slot, 0, path);
+    int n = p_file_read(path, buf, NOVA_SCRATCH - 1);
+    if (n <= 0) return PROF_E_MISSING;
+    if (n >= NOVA_SCRATCH - 1 || !cfg_valid(buf, n)) return PROF_E_BAD;
+    buf[n] = 0; return PROF_OK;
+}
+static int prof_write(int slot, const char *buf, int n)
+{
+    char path[20], tmp[20]; prof_path(slot, 0, path); prof_path(slot, 1, tmp);
+    if (write_verified(tmp, buf, n) != 0) return PROF_E_IO;
+    if (write_verified(path, buf, n) != 0) { p_file_remove(tmp); return PROF_E_IO; }
+    p_file_remove(tmp); return PROF_OK;
+}
+static void prof_note_state(void)                    /* request a NOVA.CFG save without overwriting profile files */
+{
+    int n = cfg_serialize(nova_scratch); u32 h = fnv(nova_scratch, n);
+    if (!as_init) { as_init = 1; as_written = 0; }
+    as_seen = h; as_force = 1; as_change_t = 0;
+}
+static void feat_profile_apply(void)
+{
+    extern void pages_settings_changed(void);
+    feat_apply_look();
+    feat_apply_rec_limit();
+    feat_apply_video();
+    feat_apply_sscan();
+    feat_apply_ecm();
+    feat_apply_assist();
+    feat_apply_native();
+    feat_apply_camui();
+    feat_grain_changed();
+    og_uv_changed();
+    g9p_apply_all();
+    pages_settings_changed();
+}
+int feat_profile_exists(int slot)
+{
+    if (slot < 1 || slot > NOVA_PROFILES) return 0;
+    char path[20]; prof_path(slot, 0, path);
+    int n = p_file_read(path, nova_scratch, NOVA_SCRATCH - 1);
+    return n > 0 && n < NOVA_SCRATCH - 1 && cfg_valid(nova_scratch, n);
+}
+int feat_profile_load(int slot)
+{
+    if (slot < 1 || slot > NOVA_PROFILES) return PROF_E_ARG;
+    if (p_recording()) return PROF_E_REC;
+    char *buf = nova_scratch;
+    int r = prof_read(slot, buf); if (r != PROF_OK) return r;
+    feat_defaults(); s9_cfg_defaults();
+    cfg_parse(buf);
+    cfg.profile = slot;
+    feat_profile_apply();
+    prof_note_state();
+    return PROF_OK;
+}
+int feat_profile_save(int slot)
+{
+    if (slot < 1 || slot > NOVA_PROFILES) return PROF_E_ARG;
+    int old = cfg.profile;
+    cfg.profile = slot;
+    int n = cfg_serialize(nova_scratch);
+    int r = prof_write(slot, nova_scratch, n);
+    if (r != PROF_OK) { cfg.profile = old; return r; }
+    prof_note_state();
+    return PROF_OK;
+}
+int feat_profile_delete(int slot)
+{
+    if (slot < 1 || slot > NOVA_PROFILES) return PROF_E_ARG;
+    char path[20]; prof_path(slot, 0, path);
+    p_file_remove(path);
+    if (cfg.profile == slot) { cfg.profile = 0; prof_note_state(); }
+    return PROF_OK;
+}
+int feat_profile_next(void)
+{
+    if (p_recording()) return PROF_E_REC;
+    int start = cfg.profile; if (start < 1 || start > NOVA_PROFILES) start = 0;
+    for (int k = 1; k <= NOVA_PROFILES; k++) {
+        int s = start + k; if (s > NOVA_PROFILES) s -= NOVA_PROFILES;
+        int r = feat_profile_load(s);
+        if (r == PROF_OK) return s;
+        if (r != PROF_E_MISSING && r != PROF_E_BAD) return r;
+    }
+    return PROF_E_NONE;
+}
 /* b26: menu freezes on the camera (b25). Longest time each step of NOVA's loop took, with the menu open / closed, for USB
  * reads: nova_step_max[id] (ms), nova_step_open[id] = same while a menu was open. ids: 0 render (fw.c), 1 NOVA.CFG
  * autosave, 2 camera-settings auto-save, 3 .cube conversion, 4 card LUT rescan, 5 24p fixer, 6 webcam poll (fw.c),

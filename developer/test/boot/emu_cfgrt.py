@@ -28,7 +28,7 @@ fresh_boot()
 SKIP = {'open_gate', 'c24', 'vq', 'br4k', 'sscan', 'look', 'lut', 'lang', 'g9_cs_slot', 'g9_boot'}   # g9_boot stays off: the G9 night-mode hardware register (MMIO 0x7c056418) is not modelled
 import re
 src = open(MOD + '/src/feat.c').read() + open(MOD + '/src/feat.h').read()
-RNG = {m.group(1): (int(m.group(2).replace('MAXLUT', '340').replace('NOVA_LANG_MAX', '20')), int(m.group(3).replace('MAXLUT', '340').replace('NOVA_LANG_MAX', '20')))
+RNG = {m.group(1): (int(m.group(2).replace('MAXLUT', '340').replace('NOVA_LANG_MAX', '20').replace('NOVA_PROFILES', '8')), int(m.group(3).replace('MAXLUT', '340').replace('NOVA_LANG_MAX', '20').replace('NOVA_PROFILES', '8')))
        for m in re.finditer(r'X\((\w+),(-?\w+),(-?\w+)\)', src)}
 want = {}
 for k in CFG:

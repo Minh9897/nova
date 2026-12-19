@@ -248,11 +248,69 @@ static void act_webcam(item *it)       /* plain On/Off: On starts the basic stre
     *it->val = feat_webcam_running();
     if (want && !*it->val) menu_toast(feat_status(), 2200);   /* only a refusal is reported */
 }
+/* ---- settings profiles: Tools > Profiles; Fn function "Profile: next" cycles the saved slots ---- */
+static int prof_sel = 1, prof_sel_exists;
+static void prof_sync(void) { prof_sel_exists = feat_profile_exists(prof_sel); }
+static void act_prof_sel(item *it) { (void)it; prof_sync(); }
+static void prof_toast(const char *pre, int slot, const char *post)
+{
+    static char b[48]; b[0] = 0; char *p = s_cat(b, pre); if (slot > 0) p += fmt_int(p, slot); s_cat(p, post ? post : "");
+    menu_toast(b, 1800);
+}
+static void act_prof_save(item *it)
+{
+    (void)it; int r = feat_profile_save(prof_sel); prof_sync();
+    if (r == PROF_OK) prof_toast("Saved profile ", prof_sel, 0);
+    else menu_toast("Profile save failed", 1600);
+}
+static void act_prof_load(item *it)
+{
+    (void)it; int r = feat_profile_load(prof_sel); prof_sync();
+    if (r == PROF_OK) prof_toast("Loaded profile ", prof_sel, 0);
+    else if (r == PROF_E_REC) menu_toast("Not while recording", 1800);
+    else if (r == PROF_E_MISSING) menu_toast("Profile slot is empty", 1600);
+    else menu_toast("Profile file damaged", 1600);
+}
+static void act_prof_next(item *it)
+{
+    (void)it; int r = feat_profile_next(); if (r > 0) prof_sel = r; prof_sync();
+    if (r > 0) prof_toast("Loaded profile ", r, 0);
+    else if (r == PROF_E_REC) menu_toast("Not while recording", 1800);
+    else if (r == PROF_E_NONE) menu_toast("No saved profiles", 1600);
+    else menu_toast("Profile load failed", 1600);
+}
+static void act_prof_delete(item *it)
+{
+    (void)it; int r = feat_profile_delete(prof_sel); prof_sync();
+    if (r == PROF_OK) prof_toast("Deleted profile ", prof_sel, 0);
+    else menu_toast("Profile delete failed", 1600);
+}
+static const char *inf_prof_slot(item *it)
+{
+    (void)it; static char b[28]; b[0] = 0; char *p = s_cat(b, prof_sel_exists ? "Saved" : "Empty");
+    if (cfg.profile == prof_sel) s_cat(p, " (active)"); return b;
+}
+static const char *inf_prof_active(item *it)
+{
+    (void)it; static char b[24]; b[0] = 0;
+    if (cfg.profile < 1 || cfg.profile > NOVA_PROFILES) return "Unsaved";
+    char *p = s_cat(b, "Profile "); fmt_int(p, cfg.profile); return b;
+}
+static item it_profiles[] = {
+ {"Slot", IT_INT, 0, IC_SD_CARD, &prof_sel, 0,0, 1, NOVA_PROFILES, 1, 0, act_prof_sel, 0, "Profile slot 1..8 (a:\\NOVAP1.CFG .. NOVAP8.CFG)", 0},
+ {"Slot state", IT_INFO, FL_LIVE, IC_INFO, 0, 0,0, 0,0,0,0, 0, 0, "Saved snapshot, empty, or the active profile", inf_prof_slot},
+ {"Save to slot", IT_ACTION, 0, IC_SAVE, 0, 0,0, 0,0,0,0, act_prof_save, 0, "Store all NOVA settings in this profile slot and make it the active profile", 0},
+ {"Load from slot", IT_ACTION, 0, IC_RESTART_ALT, 0, 0,0, 0,0,0,0, act_prof_load, 0, "Load the stored snapshot and apply its settings (refused while recording)", 0},
+ {"Next profile", IT_ACTION, 0, IC_CHEVRON_RIGHT, 0, 0,0, 0,0,0,0, act_prof_next, 0, "Load the next saved profile slot (wraps around)", 0},
+ {"Delete slot", IT_ACTION, FL_DANGER, IC_REMOVE, 0, 0,0, 0,0,0,0, act_prof_delete, 0, "Remove this profile file from the card; current settings stay as they are", 0},
+};
+static const page pg_profiles = {"Profiles", IC_SAVE, it_profiles, N(it_profiles), 0, "Snapshots in NOVAP1.CFG .. NOVAP8.CFG; NOVA.CFG stays active"};
 static item it_tools[] = {
 #ifdef NOVA_TEST
  {"Screenshot", IT_ACTION, FL_EXP, IC_SCREENSHOT_MONITOR, 0, 0,0, 0,0,0,0, act_shot, 0, "Save the screen overlay to the card as a BMP", 0},
 #endif
  {"NOVA settings", IT_INFO, FL_LIVE, IC_SAVE, 0, 0,0, 0,0,0,0, 0, 0, "Saved automatically to NOVA.CFG on the card (shortly after a change, once the menu is closed) and read at start-up", inf_cfg},
+ {"Profiles", IT_SUB, FL_NEW, IC_FOLDER, 0, 0,0, 0,0,0,0, 0, &pg_profiles, "Save up to 8 NOVA settings profiles to the card and switch between them without a computer; also as the NOVA Fn function Profile: next", inf_prof_active},
  {"Reset NOVA settings", IT_ACTION, FL_DANGER, IC_RESTART_ALT, 0, 0,0, 0,0,0,0, act_reset, 0, "Every NOVA setting back to its default and switched off; deletes NOVA.CFG", 0},
  {"USB webcam", IT_TOGGLE, FL_EXP, IC_USB, &ucam_ui_on, 0,0, 0,0,0,0, act_webcam, 0, "Streams the camera picture over USB to the GX80 Webcam app on the PC", 0},
  {"Webcam: camera HUD (experimental)", IT_TOGGLE, FL_EXP, IC_USB, &ucam_hud_on, 0,0, 0,0,0,0, 0, 0, "Adds the camera's HDMI on-screen info to the webcam picture. Experimental: may stop the stream after some seconds. Without HUD is the stable mode", 0},
@@ -284,10 +342,12 @@ static void theme_changed(item *it)
     T.bg = (T.bg & 0xffffff) | ((u32)(cfg.opacity * 255 / 100) << 24);
 }
 void pages_luts_changed(void) { browsers_init(); }   /* b21: card LUTs rescanned (feat.c) */
+void pages_settings_changed(void) { theme_changed(0); i18n_tick(); pages_lang_names(); }
 void pages_init(void)
 {
     pages_lang_names();
     browsers_init();
+    prof_sync();
     theme_changed(0);
     menu_init(TABS, N(TABS));
     s9_init();                                                              /* S9: */

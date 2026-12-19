@@ -199,6 +199,9 @@ row.
 ## Tools
 
 - **NOVA settings** – shows that settings are saved automatically (`NOVA.CFG`).
+- **Profiles** – save up to 8 complete NOVA settings snapshots on the card (`NOVAP1.CFG` … `NOVAP8.CFG`) and
+  load or delete them from the camera; the **Profile: next** NOVA Fn function cycles through the saved snapshots
+  without opening a menu. `NOVA.CFG` stays the active configuration, so edits keep autosaving there.
 - **Reset NOVA settings** – everything back to default (asks first).
 - **USB webcam (1080p, 30 fps)** – streams crisp 1920×1080 MJPEG over the camera's USB cable (virtual HDMI path,
   no capture card needed) using the standalone **NOVA Webcam** app for Windows, macOS and Linux. Tested on my Lumix
