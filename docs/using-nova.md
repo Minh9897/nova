@@ -113,6 +113,14 @@ Switch it on in *Interface > Menu style > Lumix S9*. Then a short MENU press ope
 settings** (tabs Photo, Video, Custom, Setup, Playback), a **NOVA** tab and **My Menu**. Settings that need the
 camera's own screen (for example Photo Style) open that screen and come back to the same row.
 
+### Favorites for films and LUTs
+
+- **Films:** in the film shelf, press **PLAY** for the detail screen, move to **Favorite** and press **SET**. Starred
+  films appear on the **FAV** shelf tab.
+- **Live LUTs:** highlight a LUT on the **Live LUT** screen and press **PLAY** to star/unstar it; with touch, tap
+  **Favorite** in the preview panel. Starred LUTs appear in the **Favorites** section at the top of the list.
+- Favorites are saved in `NOVA.CFG` and included when you save a settings profile.
+
 <p>
   <img src="images/screens/s9-photo.png" alt="S9-style menu, Photo tab" width="45%">
   <img src="images/screens/s9-mymenu.png" alt="My Menu" width="45%">

@@ -192,7 +192,13 @@ int main(int argc, char **argv)
         if (t[0] == 'B' && t[1]) { int s = atoi(t + 1); printf("profile load %d result %d\n", s, feat_profile_load(s)); continue; }
         if (t[0] == 'C' && t[1]) { int s = atoi(t + 1); printf("profile delete %d result %d\n", s, feat_profile_delete(s)); continue; }
         if (t[0] == 'F' && !t[1]) { printf("profile next result %d\n", feat_profile_next()); continue; }
-        if (t[0] == 'I' && !t[1]) { printf("cfg profile=%d guides=%d safe=%d look=%d strength=%d theme=%d touch=%d lmonod=%d cinelike=%d\n", cfg.profile, cfg.guides, cfg.safe, cfg.look, cfg.look_strength, cfg.theme, menu_touch_on, cfg.lmonod, cfg.cinelike); continue; }
+        if (t[0] == 'f' && t[1]) { feat_fav_film_toggle(atoi(t + 1)); continue; }
+        if (t[0] == 'g' && t[1]) { feat_fav_lut_toggle(atoi(t + 1) - 1); continue; }
+        if (t[0] == 'I' && !t[1]) {
+            printf("cfg profile=%d guides=%d safe=%d look=%d strength=%d theme=%d touch=%d lmonod=%d cinelike=%d\n", cfg.profile, cfg.guides, cfg.safe, cfg.look, cfg.look_strength, cfg.theme, menu_touch_on, cfg.lmonod, cfg.cinelike);
+            printf("favfilms=%d", feat_fav_film_count()); for (int i = 0; i < feat_fav_film_count(); i++) printf(" %d", feat_fav_film_at(i));
+            printf(" favluts=%d", feat_fav_lut_count()); for (int i = 0; i < feat_fav_lut_count(); i++) printf(" %d", feat_fav_lut_at(i));
+            printf("\n"); continue; }
         if (t[0] == 'J' && t[1]) { char *eq = strchr(t + 1, '='); if (!eq) continue; int v = atoi(eq + 1); *eq = 0;
             if (!strcmp(t + 1, "guides")) cfg.guides = v; else if (!strcmp(t + 1, "safe")) cfg.safe = v; else if (!strcmp(t + 1, "theme")) cfg.theme = v;
             else if (!strcmp(t + 1, "look_strength")) cfg.look_strength = v; else if (!strcmp(t + 1, "look")) cfg.look = v;

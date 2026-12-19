@@ -709,6 +709,34 @@ int feat_lut_table(int idx, u8 *dst)
 static u8 film_tab[2187] FAR, comp_tab[2187] FAR;
 static int film_key = -1, film_ok;                    /* film_key = look * 8 + variant of film_tab */
 static int name19(const char *a, const char *b) { for (int i = 0; i < 19; i++) { if (a[i] != b[i]) return 0; if (!a[i]) return 1; } return 1; }
+/* ---- favorites: films by look index, Live LUTs by LUT name (the card LUT list can change order) ---- */
+static int fav_films[MAX_FAV_FILMS], n_fav_films;
+static char fav_lut_names[MAX_FAV_LUTS][20]; static int n_fav_luts;
+int feat_fav_film_get(int film) { for (int i = 0; i < n_fav_films; i++) if (fav_films[i] == film) return 1; return 0; }
+int feat_fav_film_count(void) { int n = 0; for (int i = 0; i < n_fav_films; i++) if (fav_films[i] > 0 && fav_films[i] <= look_count()) n++; return n; }
+int feat_fav_film_at(int i) { int n = 0; for (int k = 0; k < n_fav_films; k++) if (fav_films[k] > 0 && fav_films[k] <= look_count()) { if (n == i) return fav_films[k]; n++; } return 0; }
+void feat_fav_film_toggle(int film)
+{
+    if (film <= 0 || film > look_count()) return;
+    int at = -1; for (int i = 0; i < n_fav_films; i++) if (fav_films[i] == film) { at = i; break; }
+    if (at >= 0) { for (int i = at; i + 1 < n_fav_films; i++) fav_films[i] = fav_films[i + 1]; n_fav_films--; return; }
+    if (n_fav_films < MAX_FAV_FILMS) fav_films[n_fav_films++] = film;
+}
+int feat_fav_lut_get(int idx) { if (idx < 0 || idx >= n_luts) return 0; for (int i = 0; i < n_fav_luts; i++) if (name19(lut_name[idx], fav_lut_names[i])) return 1; return 0; }
+int feat_fav_lut_count(void) { return n_fav_luts; }
+int feat_fav_lut_at(int i)
+{
+    if (i < 0 || i >= n_fav_luts) return -1;
+    for (int k = 0; k < n_luts; k++) if (name19(lut_name[k], fav_lut_names[i])) return k;
+    return -1;
+}
+void feat_fav_lut_toggle(int idx)
+{
+    if (idx < 0 || idx >= n_luts) return;
+    int at = -1; for (int i = 0; i < n_fav_luts; i++) if (name19(lut_name[idx], fav_lut_names[i])) { at = i; break; }
+    if (at >= 0) { for (int i = at; i + 1 < n_fav_luts; i++) for (int k = 0; k < 20; k++) fav_lut_names[i][k] = fav_lut_names[i + 1][k]; n_fav_luts--; return; }
+    if (n_fav_luts < MAX_FAV_LUTS) { for (int k = 0; k < 20; k++) fav_lut_names[n_fav_luts][k] = lut_name[idx][k]; fav_lut_names[n_fav_luts][19] = 0; n_fav_luts++; }
+}
 int feat_film_lut_index(int lk, int var)              /* pack index of film lk (variant var, 0 = canonical); -1 none, -2 missing */
 {
     if (lk <= 0 || lk > n_looks) return -1;
@@ -1149,6 +1177,7 @@ static config cfg_def;                                    /* the defaults, for o
 void feat_defaults(void)
 {
     p_memset(&cfg, 0, sizeof cfg);
+    n_fav_films = 0; n_fav_luts = 0;
     cfg.look_strength = 100; cfg.look_colour = 1; auto_look = auto_lut = 0; stash_on = 0; cfg.opacity = 100; cfg.guide_color = 0; cfg.guide_dim = 2; cfg.hud = 1; cfg.splash = 3; cfg.sscan_hz = 5000;
     cfg.touch = 1;    /* touch pass (night 4): the touch hook is installed by default (not stored in NOVA.CFG); Interface > Touch control (menu_touch_on) only makes the menus ignore taps, the hook stays so nothing leaks to the camera */
     g9p_defaults();   /* G9P */
@@ -1173,6 +1202,9 @@ static int cfg_serialize(char *buf)
     EXTRA_ITEMS(X)
 #undef X
     if (cfg.lut > 0 && cfg.lut <= n_luts) { p = s_cat(p, "lutname="); p = s_cat(p, lut_name[cfg.lut - 1]); *p++ = '\n'; *p = 0; }   /* the LUT list depends on the card: found again by name */
+    if (n_fav_films && p < buf + NOVA_SCRATCH - 800) {
+        p = s_cat(p, "favfilm="); for (int i = 0; i < n_fav_films; i++) { if (i) *p++ = ','; p += fmt_int(p, fav_films[i]); } *p++ = '\n'; *p = 0; }
+    for (int i = 0; i < n_fav_luts && p < buf + NOVA_SCRATCH - 600; i++) { p = s_cat(p, "favlut="); p = s_cat(p, fav_lut_names[i]); *p++ = '\n'; *p = 0; }
     for (int i = 0; i < n_base && p < buf + NOVA_SCRATCH - 600; i++) { p = s_cat(p, "lutbase."); p = s_cat(p, base_name[i]); *p++ = '='; *p++ = (char)('0' + base_val[i]); *p++ = '\n'; *p = 0; }   /* card LUT bases */
     p = s9_cfg_save(p);                                                  /* S9: options + My Menu (< 256 bytes) */
     p = s_cat(p, "end\n");
@@ -1274,7 +1306,7 @@ static int cfg_valid(const char *buf, int n)                            /* v2: h
 }
 static void cfg_parse(char *buf)
 {
-    char lutname[24]; lutname[0] = 0;
+    char lutname[24]; lutname[0] = 0; n_fav_films = 0; n_fav_luts = 0;
     for (char *l = buf; *l;) {
         char *e = l; while (*e && *e != '=' && *e != '\n') e++;
         if (*e == '=' && *l != '#') { int v = 0, neg = 0, digits = 0; char *q = e + 1; if (*q == '-') { neg = 1; q++; } while (*q >= '0' && *q <= '9') { v = v * 10 + (*q++ - '0'); digits++; } if (neg) v = -v;
@@ -1288,6 +1320,21 @@ static void cfg_parse(char *buf)
             EXTRA_ITEMS(X)
 #undef X
             if (keyeq(l, "lutname", kl)) { int k = 0; for (const char *r = e + 1; *r && *r != '\n' && *r != '\r' && k < 19; r++) lutname[k++] = *r; lutname[k] = 0; }
+            if (keyeq(l, "favfilm", kl)) {
+                const char *r = e + 1;
+                while (*r && *r != '\n' && *r != '\r' && n_fav_films < MAX_FAV_FILMS) {
+                    int f = 0, dig = 0; while (*r >= '0' && *r <= '9') { f = f * 10 + (*r++ - '0'); dig++; }
+                    if (dig && f > 0 && f <= look_count() && !feat_fav_film_get(f)) fav_films[n_fav_films++] = f;
+                    while (*r && *r != ',' && *r != '\n' && *r != '\r') r++;
+                    if (*r == ',') r++; else break;
+                }
+            }
+            if (keyeq(l, "favlut", kl)) {
+                char nm[20]; for (int q = 0; q < 20; q++) nm[q] = 0;
+                int k = 0; for (const char *r = e + 1; *r && *r != '\n' && *r != '\r' && k < 19; r++) nm[k++] = *r;
+                if (k && n_fav_luts < MAX_FAV_LUTS) { int dup = 0; for (int i = 0; i < n_fav_luts; i++) if (name19(nm, fav_lut_names[i])) { dup = 1; break; }
+                    if (!dup) { for (int i = 0; i < 20; i++) fav_lut_names[n_fav_luts][i] = nm[i]; n_fav_luts++; } }
+            }
             if (kl > 8 && kl < 8 + CUBE_NAME_LEN && l[0] == 'l' && l[1] == 'u' && l[2] == 't' && l[3] == 'b' && l[4] == 'a' && l[5] == 's' && l[6] == 'e' && l[7] == '.') {
                 char nm[CUBE_NAME_LEN]; int k = 0; for (const char *r = l + 8; r < e; r++) nm[k++] = *r; nm[k] = 0; base_store(nm, v); }
         }
