@@ -113,6 +113,14 @@ Switch it on in *Interface > Menu style > Lumix S9*. Then a short MENU press ope
 settings** (tabs Photo, Video, Custom, Setup, Playback), a **NOVA** tab and **My Menu**. Settings that need the
 camera's own screen (for example Photo Style) open that screen and come back to the same row.
 
+### Favorites for films and LUTs
+
+- **Films:** in the film shelf, press **PLAY** for the detail screen, move to **Favorite** and press **SET**. Starred
+  films appear on the **FAV** shelf tab.
+- **Live LUTs:** highlight a LUT on the **Live LUT** screen and press **PLAY** to star/unstar it; with touch, tap
+  **Favorite** in the preview panel. Starred LUTs appear in the **Favorites** section at the top of the list.
+- Favorites are saved in `NOVA.CFG` and included when you save a settings profile.
+
 <p>
   <img src="images/screens/s9-photo.png" alt="S9-style menu, Photo tab" width="45%">
   <img src="images/screens/s9-mymenu.png" alt="My Menu" width="45%">
@@ -127,6 +135,23 @@ menu is closed. You never need to save by hand.
 - **Same settings on another card:** copy `NOVA.CFG` over.
 - **Reset everything:** *Tools > Reset NOVA settings* (it asks first), or delete `NOVA.CFG` on the computer.
 - Files named `NOVA.RUN`, `NOVA.NEW` and `NOVACS01.BIN`, `NOVACS02.BIN`, … also belong to NOVA. Leave them.
+
+### Profiles: store settings and switch quickly
+
+*Tools > Profiles* stores up to 8 complete snapshots of your NOVA settings in `NOVAP1.CFG` … `NOVAP8.CFG` on the
+card. `NOVA.CFG` stays the active configuration and keeps autosaving; loading or saving a profile updates it when
+the menu closes (or a moment later when switching with the Fn button).
+
+- **Slot** – choose 1–8; **Slot state** shows saved / empty / active.
+- **Save to slot** – write the current settings to that slot and make it the active profile.
+- **Load from slot** – restore that snapshot and apply its settings immediately; refused while recording.
+- **Next profile** – load the next saved slot, wrapping around.
+- **Delete slot** – remove that snapshot; the current settings are unchanged.
+
+For one-button switching, assign **Profile: next** in *Interface > NOVA Fn* (function A or B) to a camera Fn
+button. Each press loads the next saved profile and shows its number in the status chip. Profile snapshots are
+plain `NOVA.CFG`-format files, so you can also back them up or copy them between cards. Video modes are only
+applied when the camera is set up for them, just like at start-up.
 
 Video modes (open gate, 4K 24p, hidden quality, 4K bitrate) are re-applied at start-up only if the camera is set up
 for them; otherwise they stay off and NOVA shows a note.

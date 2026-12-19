@@ -67,14 +67,15 @@ More screens: [docs/features.md](docs/features.md) and [docs/images/screens](doc
 
 - **Film simulations** – 82 film stocks on a shelf of film canisters (colour negative, slide, black & white,
   cinema, creative) plus 14 Lumix looks. Each film is a real 3D colour table; set its strength, choose other scans
-  of the same stock, and see its tone curve and a colour chart before you load it.
+  of the same stock, see its tone curve and a colour chart before you load it, and star favorites for quick access.
 - **Film WB** – applies each film's characteristic white-balance shift (for example warm golden tones on Gold 200 or
   cool tungsten balance on CineStill 800T) before the LUT so Auto WB does not wash it out, with manual **WB warmth**
   and **WB tint** sliders.
 - **Film grain for photos** – *Film default / Off / Low / Standard / High*, with a **fine film grain** or
   the camera's own "Rough" grain. JPEG only, RAW stays untouched.
 - **Real-Time LUTs** (called *Live LUT* in the menu) – like the LUTs on newer Lumix cameras: 300+ built-in LUTs and
-  **your own `.cube` files** from the card, with a base (camera style or V-Log L), opacity and a live preview.
+  **your own `.cube` files** from the card, with a base (camera style or V-Log L), opacity, a live preview, and a
+  **Favorites** section for quick switching.
 - **V-Log L** – the real V-Log L curve, plus *V-Log L (709 colour)*, with the matching LUT loaded automatically.
 - **Cinelike D and Cinelike V** – the camera's hidden picture styles, added to its own Photo Style menu.
 - **L.Monochrome D** – Panasonic's L.Monochrome D black-and-white curve.
@@ -113,6 +114,8 @@ More screens: [docs/features.md](docs/features.md) and [docs/images/screens](doc
   Portuguese and Dutch partly translated. [More](docs/languages.md)
 - **Start-up indicator** – a small chip and/or the camera's lamp shows that NOVA is starting and when it is ready.
 - **Settings are saved automatically** on the card.
+- **Settings profiles** – save up to 8 NOVA configurations on the card and switch between them from *Tools >
+  Profiles* or one camera Fn button (**Profile: next**).
 - **Shutter count** in *About*.
 
 ### Connectivity

@@ -28,6 +28,10 @@ from the film itself. **Fine-tune** sets the **strength** (0 = plain camera, 100
 characteristic white-balance shift before the LUT so Auto WB does not wash out warm or tungsten stocks) plus manual
 **WB warmth** (amber/blue) and **WB tint** (green/magenta) sliders.
 
+Press **PLAY** on a film for its detail screen, then **Favorite** to star it. A **FAV** shelf tab lists your starred
+films for quick switching; favorites are saved automatically in `NOVA.CFG` (and in settings profiles). Up to 24 films
+can be starred.
+
 <p>
   <img src="images/screens/film-shelf.png" alt="Film shelf" width="49%">
   <img src="images/screens/film-detail.png" alt="Film detail screen" width="49%">
@@ -64,6 +68,9 @@ Like the Real-Time LUTs of newer Lumix cameras (called **Live LUT** in NOVA's me
 - **Your own LUTs:** standard `.cube` files (2 to 65 points) from a `LUTS` folder on the card, converted by the camera.
 - **Base:** *Camera style* (the LUT goes on top of your Photo Style or film) or *V-Log L* (for LUTs made for V-Log).
 - **Opacity** 0–100 %, and a **preview** of the colour chart through the whole chain.
+- **Favorites:** highlight a LUT and press **PLAY** (or tap the **Favorite** button in the preview panel) to star it.
+  Starred LUTs appear in a **Favorites** section at the top of the list. LUT favorites are stored by name in
+  `NOVA.CFG`, so they follow the LUT when the card's LUT list changes.
 
 <p>
   <img src="images/screens/lut.png" alt="Live LUT page" width="49%">
@@ -199,6 +206,9 @@ row.
 ## Tools
 
 - **NOVA settings** – shows that settings are saved automatically (`NOVA.CFG`).
+- **Profiles** – save up to 8 complete NOVA settings snapshots on the card (`NOVAP1.CFG` … `NOVAP8.CFG`) and
+  load or delete them from the camera; the **Profile: next** NOVA Fn function cycles through the saved snapshots
+  without opening a menu. `NOVA.CFG` stays the active configuration, so edits keep autosaving there.
 - **Reset NOVA settings** – everything back to default (asks first).
 - **USB webcam (1080p, 30 fps)** – streams crisp 1920×1080 MJPEG over the camera's USB cable (virtual HDMI path,
   no capture card needed) using the standalone **NOVA Webcam** app for Windows, macOS and Linux. Tested on my Lumix

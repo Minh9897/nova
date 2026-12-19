@@ -13,7 +13,8 @@
 #define G9P_FN_CODE_A 0x63
 #define G9P_FN_CODE_B 0x64
 #define G9P_FN_OPEN_NOVA 0x7f0           /* slim: NOVA Fn function "Open NOVA" (handled in g9menu.c, never passed to g9_fn_run) */
-#define G9P_FN_N 28                      /* entries of the NOVA Fn function list (0 None .. 27 Open NOVA) */
+#define G9P_FN_NEXT_PROFILE 0x7f1        /* NOVA Fn function "Profile: next" (flags NOVA's task, like Open NOVA) */
+#define G9P_FN_N 29                      /* entries of the NOVA Fn function list (0 None .. 28 Profile: next) */
 void nova_request_open(void);           /* fw.c: open NOVA's menu from any task (only flags NOVA's task) */
 int  g9p_fn_code(int code);              /* UI task (native.c nv_fn_filter): 1 = handled */
 int  g9p_fn_id(int idx);                 /* function-list index -> g9 Fn id (G9FN_*, 0x41..0x45 rating), 0 = none */
@@ -21,6 +22,7 @@ int  g9p_fn_id(int idx);                 /* function-list index -> g9 Fn id (G9F
 void g9p_defaults(void);                 /* feat_defaults(): default values (+ remove everything when installed) */
 void g9p_tick(u32 now, int menu_open);   /* feat_tick(): polls, deferred rating job, start-up apply */
 void g9p_remove_all(void);
+void g9p_apply_all(void);                /* re-apply the G9 port settings after a profile load */
 const char *g9p_status(void);
 
 /* handlers + sub-pages referenced from pages.c */

@@ -258,7 +258,9 @@ static int ql_install(void)                                             /* 0 ok,
     }
     u8 *t = &ql_list[8 * n]; for (int b = 0; b < 8; b++) t[b] = 0; t[0] = 0xff; t[1] = 0xff;
     vq_dbg[1] = added;
+#ifdef __arm__
     __asm volatile("dmb ish" ::: "memory");
+#endif
     ql_point((u32)ql_list); vq_dbg[2]++; ql_on = 1;
     return 0;
 }
@@ -348,7 +350,9 @@ static int qv_install(void)
     if (p_peek32(QV_CMP) != 0xd03e2802u) { vq_dbg[6] |= 0x100; return -1; }
     if (p_peek32(QV_LIT0) != QV_TAB0 || p_peek32(QV_LIT1) != QV_TAB1) { vq_dbg[6] |= 0x200; return -1; }
     if (qv_copy(QV_TAB0, qv_tab[0]) < 0 || qv_copy(QV_TAB1, qv_tab[1]) < 0) { vq_dbg[6] |= 0x400; return -1; }
+#ifdef __arm__
     __asm volatile("dmb ish" ::: "memory");
+#endif
     u32 a = (u32)qv_tab[0], b = (u32)qv_tab[1], w = 0xbf002802u;
     p_code_patch(QV_LIT0, (const u8 *)&a, 4); p_code_patch(QV_LIT1, (const u8 *)&b, 4);
     p_code_patch(QV_CMP, (const u8 *)&w, 4);                           /* cmp r0,#2 ; nop */
@@ -500,7 +504,9 @@ void feat_apply_video(void)
     if (cfg.vq == 0) { vq_want = 0; extern int c24_fix_extra; c24_fix_extra = 0; }
     if (cfg.vq == 0 && vq_saved >= 0) { if (vq_orig_ok) p_ui_call((u32)&vq_set_job | 1, 0, 1, 0, 0); else p_ui_call(QL_SET | 1, (u32)vq_saved, 0, 0, 0); vq_saved = -1; vq_dbg[5]++; set_status("Camera quality restored"); }
     if (cfg.vq == 0 && vq_saved < 0) { ql_remove(); qv_remove(); }     /* after the setter put a listed quality back */
+#ifndef CUBE_HOST
     br_apply();
+#endif
 }
 
 /* Synchro Scan (expo.c): exposure 1/(hz) s in Creative Video mode while the camera's Tv stays at the value it had when
@@ -703,6 +709,34 @@ int feat_lut_table(int idx, u8 *dst)
 static u8 film_tab[2187] FAR, comp_tab[2187] FAR;
 static int film_key = -1, film_ok;                    /* film_key = look * 8 + variant of film_tab */
 static int name19(const char *a, const char *b) { for (int i = 0; i < 19; i++) { if (a[i] != b[i]) return 0; if (!a[i]) return 1; } return 1; }
+/* ---- favorites: films by look index, Live LUTs by LUT name (the card LUT list can change order) ---- */
+static int fav_films[MAX_FAV_FILMS], n_fav_films;
+static char fav_lut_names[MAX_FAV_LUTS][20]; static int n_fav_luts;
+int feat_fav_film_get(int film) { for (int i = 0; i < n_fav_films; i++) if (fav_films[i] == film) return 1; return 0; }
+int feat_fav_film_count(void) { int n = 0; for (int i = 0; i < n_fav_films; i++) if (fav_films[i] > 0 && fav_films[i] <= look_count()) n++; return n; }
+int feat_fav_film_at(int i) { int n = 0; for (int k = 0; k < n_fav_films; k++) if (fav_films[k] > 0 && fav_films[k] <= look_count()) { if (n == i) return fav_films[k]; n++; } return 0; }
+void feat_fav_film_toggle(int film)
+{
+    if (film <= 0 || film > look_count()) return;
+    int at = -1; for (int i = 0; i < n_fav_films; i++) if (fav_films[i] == film) { at = i; break; }
+    if (at >= 0) { for (int i = at; i + 1 < n_fav_films; i++) fav_films[i] = fav_films[i + 1]; n_fav_films--; return; }
+    if (n_fav_films < MAX_FAV_FILMS) fav_films[n_fav_films++] = film;
+}
+int feat_fav_lut_get(int idx) { if (idx < 0 || idx >= n_luts) return 0; for (int i = 0; i < n_fav_luts; i++) if (name19(lut_name[idx], fav_lut_names[i])) return 1; return 0; }
+int feat_fav_lut_count(void) { return n_fav_luts; }
+int feat_fav_lut_at(int i)
+{
+    if (i < 0 || i >= n_fav_luts) return -1;
+    for (int k = 0; k < n_luts; k++) if (name19(lut_name[k], fav_lut_names[i])) return k;
+    return -1;
+}
+void feat_fav_lut_toggle(int idx)
+{
+    if (idx < 0 || idx >= n_luts) return;
+    int at = -1; for (int i = 0; i < n_fav_luts; i++) if (name19(lut_name[idx], fav_lut_names[i])) { at = i; break; }
+    if (at >= 0) { for (int i = at; i + 1 < n_fav_luts; i++) for (int k = 0; k < 20; k++) fav_lut_names[i][k] = fav_lut_names[i + 1][k]; n_fav_luts--; return; }
+    if (n_fav_luts < MAX_FAV_LUTS) { for (int k = 0; k < 20; k++) fav_lut_names[n_fav_luts][k] = lut_name[idx][k]; fav_lut_names[n_fav_luts][19] = 0; n_fav_luts++; }
+}
 int feat_film_lut_index(int lk, int var)              /* pack index of film lk (variant var, 0 = canonical); -1 none, -2 missing */
 {
     if (lk <= 0 || lk > n_looks) return -1;
@@ -1134,7 +1168,7 @@ void feat_screenshot(void)
     X(cm_s0,-100,100) X(cm_s1,-100,100) X(cm_s2,-100,100) X(cm_s3,-100,100) X(cm_s4,-100,100) X(cm_s5,-100,100) X(cm_s6,-100,100) X(cm_s7,-100,100) \
     X(film_var,0,4) X(grain,0,4) X(grain_type,0,1) X(lmonod,0,1) X(sscan_hz,2400,100000) X(cm_h0,-24,24) X(cm_h1,-24,24) X(cm_h2,-24,24) X(cm_h3,-24,24) X(cm_h4,-24,24) X(cm_h5,-24,24) X(cm_h6,-24,24) X(cm_h7,-24,24) \
     X(lut,0,MAXLUT) X(live,0,1) X(texture,0,3) X(cinelike,0,1) X(alc_off,0,1) X(ecm,0,1) X(cam_accent,0,5) \
-    X(vq,0,8) X(br4k,0,3) X(open_gate,0,1) X(c24,0,3) X(sscan,0,1) X(lang,0,NOVA_LANG_MAX)
+    X(vq,0,8) X(br4k,0,3) X(open_gate,0,1) X(c24,0,3) X(sscan,0,1) X(lang,0,NOVA_LANG_MAX) X(profile,0,NOVA_PROFILES)
 extern int og_uv; void og_uv_changed(void);
 /* settings that are not fields of cfg: {key, variable, min, max, default} */
 #define EXTRA_ITEMS(X) X(touch_ctl, menu_touch_on, 0, 1, 1) X(og_uv, og_uv, 0, 1, 0) X(webcam_hud, ucam_hud_on, 0, 1, 0) \
@@ -1143,6 +1177,7 @@ static config cfg_def;                                    /* the defaults, for o
 void feat_defaults(void)
 {
     p_memset(&cfg, 0, sizeof cfg);
+    n_fav_films = 0; n_fav_luts = 0;
     cfg.look_strength = 100; cfg.look_colour = 1; auto_look = auto_lut = 0; stash_on = 0; cfg.opacity = 100; cfg.guide_color = 0; cfg.guide_dim = 2; cfg.hud = 1; cfg.splash = 3; cfg.sscan_hz = 5000;
     cfg.touch = 1;    /* touch pass (night 4): the touch hook is installed by default (not stored in NOVA.CFG); Interface > Touch control (menu_touch_on) only makes the menus ignore taps, the hook stays so nothing leaks to the camera */
     g9p_defaults();   /* G9P */
@@ -1167,6 +1202,9 @@ static int cfg_serialize(char *buf)
     EXTRA_ITEMS(X)
 #undef X
     if (cfg.lut > 0 && cfg.lut <= n_luts) { p = s_cat(p, "lutname="); p = s_cat(p, lut_name[cfg.lut - 1]); *p++ = '\n'; *p = 0; }   /* the LUT list depends on the card: found again by name */
+    if (n_fav_films && p < buf + NOVA_SCRATCH - 800) {
+        p = s_cat(p, "favfilm="); for (int i = 0; i < n_fav_films; i++) { if (i) *p++ = ','; p += fmt_int(p, fav_films[i]); } *p++ = '\n'; *p = 0; }
+    for (int i = 0; i < n_fav_luts && p < buf + NOVA_SCRATCH - 600; i++) { p = s_cat(p, "favlut="); p = s_cat(p, fav_lut_names[i]); *p++ = '\n'; *p = 0; }
     for (int i = 0; i < n_base && p < buf + NOVA_SCRATCH - 600; i++) { p = s_cat(p, "lutbase."); p = s_cat(p, base_name[i]); *p++ = '='; *p++ = (char)('0' + base_val[i]); *p++ = '\n'; *p = 0; }   /* card LUT bases */
     p = s9_cfg_save(p);                                                  /* S9: options + My Menu (< 256 bytes) */
     p = s_cat(p, "end\n");
@@ -1268,7 +1306,7 @@ static int cfg_valid(const char *buf, int n)                            /* v2: h
 }
 static void cfg_parse(char *buf)
 {
-    char lutname[24]; lutname[0] = 0;
+    char lutname[24]; lutname[0] = 0; n_fav_films = 0; n_fav_luts = 0;
     for (char *l = buf; *l;) {
         char *e = l; while (*e && *e != '=' && *e != '\n') e++;
         if (*e == '=' && *l != '#') { int v = 0, neg = 0, digits = 0; char *q = e + 1; if (*q == '-') { neg = 1; q++; } while (*q >= '0' && *q <= '9') { v = v * 10 + (*q++ - '0'); digits++; } if (neg) v = -v;
@@ -1282,6 +1320,21 @@ static void cfg_parse(char *buf)
             EXTRA_ITEMS(X)
 #undef X
             if (keyeq(l, "lutname", kl)) { int k = 0; for (const char *r = e + 1; *r && *r != '\n' && *r != '\r' && k < 19; r++) lutname[k++] = *r; lutname[k] = 0; }
+            if (keyeq(l, "favfilm", kl)) {
+                const char *r = e + 1;
+                while (*r && *r != '\n' && *r != '\r' && n_fav_films < MAX_FAV_FILMS) {
+                    int f = 0, dig = 0; while (*r >= '0' && *r <= '9') { f = f * 10 + (*r++ - '0'); dig++; }
+                    if (dig && f > 0 && f <= look_count() && !feat_fav_film_get(f)) fav_films[n_fav_films++] = f;
+                    while (*r && *r != ',' && *r != '\n' && *r != '\r') r++;
+                    if (*r == ',') r++; else break;
+                }
+            }
+            if (keyeq(l, "favlut", kl)) {
+                char nm[20]; for (int q = 0; q < 20; q++) nm[q] = 0;
+                int k = 0; for (const char *r = e + 1; *r && *r != '\n' && *r != '\r' && k < 19; r++) nm[k++] = *r;
+                if (k && n_fav_luts < MAX_FAV_LUTS) { int dup = 0; for (int i = 0; i < n_fav_luts; i++) if (name19(nm, fav_lut_names[i])) { dup = 1; break; }
+                    if (!dup) { for (int i = 0; i < 20; i++) fav_lut_names[n_fav_luts][i] = nm[i]; n_fav_luts++; } }
+            }
             if (kl > 8 && kl < 8 + CUBE_NAME_LEN && l[0] == 'l' && l[1] == 'u' && l[2] == 't' && l[3] == 'b' && l[4] == 'a' && l[5] == 's' && l[6] == 'e' && l[7] == '.') {
                 char nm[CUBE_NAME_LEN]; int k = 0; for (const char *r = l + 8; r < e; r++) nm[k++] = *r; nm[k] = 0; base_store(nm, v); }
         }
@@ -1351,6 +1404,106 @@ void feat_boot_apply(void)
     if (cfg_load_result < 0) feat_note(tr("NOVA.CFG damaged: defaults used"), 4000);
 }
 void feat_init(void) { feat_defaults(); luts_scan(); user_looks_scan(); feat_load(); i18n_init(); ucam_init(); }
+/* ---------- settings profiles (a:\NOVAP1.CFG .. NOVAP8.CFG) ----------
+ * A profile is a snapshot of the complete NOVA.CFG key=value text. NOVA.CFG stays the active configuration and keeps
+ * autosaving; cfg.profile records the slot last loaded / saved, so "Profile: next" can cycle through the saved slots.
+ * Loading resets to defaults first (keys missing from an older profile file get their defaults), applies every feature
+ * through the same functions the menu uses, and marks NOVA.CFG for saving once it is safe. Profile files are never
+ * overwritten by autosave: they change only with Save to slot / Delete slot. */
+static void prof_path(int slot, int temp, char *b)
+{
+    b[0] = 0; s_cat(b, "a:\\NOVAP"); int n = 0; while (b[n]) n++;
+    b[n++] = (char)('0' + slot); b[n] = 0;
+    s_cat(b + n, temp ? ".NEW" : ".CFG");
+}
+static int prof_read(int slot, char *buf)
+{
+    char path[20]; prof_path(slot, 0, path);
+    int n = p_file_read(path, buf, NOVA_SCRATCH - 1);
+    if (n <= 0) return PROF_E_MISSING;
+    if (n >= NOVA_SCRATCH - 1 || !cfg_valid(buf, n)) return PROF_E_BAD;
+    buf[n] = 0; return PROF_OK;
+}
+static int prof_write(int slot, const char *buf, int n)
+{
+    char path[20], tmp[20]; prof_path(slot, 0, path); prof_path(slot, 1, tmp);
+    if (write_verified(tmp, buf, n) != 0) return PROF_E_IO;
+    if (write_verified(path, buf, n) != 0) { p_file_remove(tmp); return PROF_E_IO; }
+    p_file_remove(tmp); return PROF_OK;
+}
+static void prof_note_state(void)                    /* request a NOVA.CFG save without overwriting profile files */
+{
+    int n = cfg_serialize(nova_scratch); u32 h = fnv(nova_scratch, n);
+    if (!as_init) { as_init = 1; as_written = 0; }
+    as_seen = h; as_force = 1; as_change_t = 0;
+}
+static void feat_profile_apply(void)
+{
+    extern void pages_settings_changed(void);
+    feat_apply_look();
+    feat_apply_rec_limit();
+    feat_apply_video();
+    feat_apply_sscan();
+    feat_apply_ecm();
+    feat_apply_assist();
+    feat_apply_native();
+    feat_apply_camui();
+    feat_grain_changed();
+    og_uv_changed();
+    g9p_apply_all();
+    pages_settings_changed();
+}
+int feat_profile_exists(int slot)
+{
+    if (slot < 1 || slot > NOVA_PROFILES) return 0;
+    char path[20]; prof_path(slot, 0, path);
+    int n = p_file_read(path, nova_scratch, NOVA_SCRATCH - 1);
+    return n > 0 && n < NOVA_SCRATCH - 1 && cfg_valid(nova_scratch, n);
+}
+int feat_profile_load(int slot)
+{
+    if (slot < 1 || slot > NOVA_PROFILES) return PROF_E_ARG;
+    if (p_recording()) return PROF_E_REC;
+    char *buf = nova_scratch;
+    int r = prof_read(slot, buf); if (r != PROF_OK) return r;
+    feat_defaults(); s9_cfg_defaults();
+    cfg_parse(buf);
+    cfg.profile = slot;
+    feat_profile_apply();
+    prof_note_state();
+    return PROF_OK;
+}
+int feat_profile_save(int slot)
+{
+    if (slot < 1 || slot > NOVA_PROFILES) return PROF_E_ARG;
+    int old = cfg.profile;
+    cfg.profile = slot;
+    int n = cfg_serialize(nova_scratch);
+    int r = prof_write(slot, nova_scratch, n);
+    if (r != PROF_OK) { cfg.profile = old; return r; }
+    prof_note_state();
+    return PROF_OK;
+}
+int feat_profile_delete(int slot)
+{
+    if (slot < 1 || slot > NOVA_PROFILES) return PROF_E_ARG;
+    char path[20]; prof_path(slot, 0, path);
+    p_file_remove(path);
+    if (cfg.profile == slot) { cfg.profile = 0; prof_note_state(); }
+    return PROF_OK;
+}
+int feat_profile_next(void)
+{
+    if (p_recording()) return PROF_E_REC;
+    int start = cfg.profile; if (start < 1 || start > NOVA_PROFILES) start = 0;
+    for (int k = 1; k <= NOVA_PROFILES; k++) {
+        int s = start + k; if (s > NOVA_PROFILES) s -= NOVA_PROFILES;
+        int r = feat_profile_load(s);
+        if (r == PROF_OK) return s;
+        if (r != PROF_E_MISSING && r != PROF_E_BAD) return r;
+    }
+    return PROF_E_NONE;
+}
 /* b26: menu freezes on the camera (b25). Longest time each step of NOVA's loop took, with the menu open / closed, for USB
  * reads: nova_step_max[id] (ms), nova_step_open[id] = same while a menu was open. ids: 0 render (fw.c), 1 NOVA.CFG
  * autosave, 2 camera-settings auto-save, 3 .cube conversion, 4 card LUT rescan, 5 24p fixer, 6 webcam poll (fw.c),

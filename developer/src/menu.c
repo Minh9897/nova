@@ -257,6 +257,9 @@ static void build_lut(void)
     nlr = 0; lut_mode_item = 0;
     if (looks_tab >= 0) { const page *p = g_tabs[looks_tab]; for (int i = 0; i < p->n; i++) if (p->items[i].type == IT_CHOICE && s_has(p->items[i].label, "LUT")) lut_mode_item = &p->items[i]; }
     lr_kind[nlr] = LR_OFF; nlr++; lr_kind[nlr] = LR_STRENGTH; nlr++; lr_kind[nlr] = LR_BASE; nlr++; if (lut_mode_item) { lr_kind[nlr] = LR_MODE; nlr++; }
+    { int nfav = 0; for (int i = 0; i < feat_fav_lut_count(); i++) { int k = feat_fav_lut_at(i); if (k >= 0 && k < n_luts) nfav++; }
+      if (nfav) { lr_kind[nlr] = LR_HEADER; lr_val[nlr] = -3; nlr++;
+          for (int i = 0; i < feat_fav_lut_count() && nlr < MAXR - 1; i++) { int k = feat_fav_lut_at(i); if (k < 0 || k >= n_luts) continue; lr_kind[nlr] = LR_LUT; lr_val[nlr] = (short)k; nlr++; } } }
     for (int k = 0; k < N_LUT_GROUPS; k++) {                     /* "On the card" first (Lumix: card LUTs are V-Log LUTs), then "Built-in" */
         int g = k == 0 ? N_LUT_GROUPS - 1 : k - 1, first = 1;
         if (k == 1) { lr_kind[nlr] = LR_HEADER; lr_val[nlr] = -2; nlr++; }
@@ -264,6 +267,16 @@ static void build_lut(void)
     }
     for (int i = 0; i < nlr; i++) L.h[i] = lr_kind[i] == LR_HEADER ? HDR_H : lr_kind[i] == LR_LUT ? LROW_H : ROW_H;
     list_layout(nlr, P_X, P_W, LIST_Y, LIST_H);
+}
+static void lut_fav_toggle(int idx)
+{
+    if (idx < 0 || idx >= n_luts) return;
+    int on = !feat_fav_lut_get(idx);
+    feat_fav_lut_toggle(idx); lp_idx = -2;
+    menu_toast(on ? "Added to favorites" : "Removed from favorites", 1200);
+    build_lut();
+    for (int i = 0; i < nlr; i++) if (lr_kind[i] == LR_LUT && lr_val[i] == idx) L.sel = i;
+    if (L.n) { L.sel = clampi(L.sel, 0, L.n - 1); list_show(L.sel, 1); }
 }
 static void build_home(void)
 {
@@ -281,6 +294,7 @@ static int shelf_fill(int g, int want)
 {
     int at = 0; sh_group = g; sh_n = 0;
     if (g == SH_RECENT) { for (int i = 0; i < nrecent; i++) { if (recent[i] == want) at = sh_n; sh_list[sh_n++] = recent[i]; } return at; }
+    if (g == SH_FAV) { for (int i = 0; i < feat_fav_film_count() && sh_n < 160; i++) { int f = feat_fav_film_at(i); if (f > 0 && f <= look_count()) { if (f == want) at = sh_n; sh_list[sh_n++] = f; } } return at; }
     if (g == SH_LUMIX) { if (want == 0) at = 0; sh_list[sh_n++] = 0; }
     for (int f = 1; f <= look_count() && sh_n < 160; f++) if (shelf_of(f) == g) sh_list[sh_n++] = f;
     for (int i = 1; i < sh_n; i++) { int v = sh_list[i], j = i; while (j > 0 && film_cmp(sh_list[j - 1], v) > 0) { sh_list[j] = sh_list[j - 1]; j--; } sh_list[j] = v; }
@@ -299,7 +313,7 @@ static int film_cmp(int a, int b)                 /* shelf order: brand as M-Fil
     const char *p = x->stock, *q = y->stock; while (*p && *p == *q) p++, q++; if (*p != *q) return (u8)*p - (u8)*q;
     return a - b;
 }
-static int shelf_visible(int g) { if (g == SH_RECENT) return nrecent > 0; if (g == SH_CARD) return look_count() > n_looks; return 1; }
+static int shelf_visible(int g) { if (g == SH_RECENT) return nrecent > 0; if (g == SH_FAV) return feat_fav_film_count() > 0; if (g == SH_CARD) return look_count() > n_looks; return 1; }
 static void chips_layout(void)
 {
     static const char *lab[3] = { "ISO", "PROCESS", "TYPE" }; const char *wide[3] = { "3200", "ECN-2", "Formula" }; int total = 0;
@@ -310,7 +324,7 @@ static void shelf_enter(void)
 {
     int f = cfg.look; if (f < 0 || f > look_count()) f = 0;
     sh_target = nrecent ? shelf_fill(SH_RECENT, f) : 0;
-    if (!nrecent || sh_list[sh_target] != f) sh_target = shelf_fill(f || nrecent ? shelf_of(f) : SH_COLOUR, f);
+    if (!nrecent || sh_list[sh_target] != f) sh_target = shelf_fill(f || nrecent ? shelf_of(f) : (feat_fav_film_count() ? SH_FAV : SH_COLOUR), f);
     sh_pos.x = (sh_target << 16) - Q16(6) / 10; sh_pos.v = 0; sh_drop.x = sh_drop.v = 0; sh_nudge = 0; sh_loading = 0; chips_layout();
 }
 static void shelf_switch(int dir)
@@ -334,7 +348,13 @@ static void enter(int fresh)
     case SC_HOME: build_home(); break;
     case SC_PAGE: build_view(f); break;
     case SC_LUT: build_lut(); break;
-    case SC_SHELF: if (fresh) shelf_enter(); break;
+    case SC_SHELF:
+        if (fresh) shelf_enter();
+        else if (sh_group == SH_FAV) {
+            if (!shelf_visible(SH_FAV)) shelf_switch(1);
+            else { int at = shelf_fill(SH_FAV, dt_film); sh_target = at < sh_n ? at : 0; sh_pos.x = sh_target << 16; sh_pos.v = 0; }
+        }
+        break;
     case SC_DETAIL: dt_spin.x = -Q16(1) / 5; dt_spin.v = 0; dt_focus = 0; break;
     default: break;
     }
@@ -468,6 +488,7 @@ static void key_page(u32 k)
 static void key_lut(u32 k)
 {
     int r = L.sel;
+    if ((k & (K_PLAY | K_AFAE)) && r >= 0 && r < nlr && lr_kind[r] == LR_LUT) { lut_fav_toggle(lr_val[r]); return; }
     if (k & K_UP) list_move(-1, 1);
     if (k & K_DOWN || k & K_DIAL) list_move(1, 1);
     if (k & (K_LEFT | K_RIGHT)) {
@@ -503,8 +524,13 @@ static void key_detail(u32 k)
 {
     if (k & K_LEFT) detail_step(-1);
     if (k & (K_RIGHT | K_DIAL)) detail_step(1);
-    if (k & (K_UP | K_DOWN)) dt_focus = !dt_focus;
-    if (k & K_MENU) { if (dt_focus) push(SC_PAGE, SECT_FINETUNE, 0); else if (dt_film == cfg.look && dt_film) { load_film(0); menu_toast("Film unloaded: camera style", 1500); } else { load_film(dt_film); menu_toast("Loaded", 1200); } }
+    if (k & (K_UP | K_DOWN)) dt_focus = (dt_focus + ((k & K_DOWN) ? 1 : 2)) % 3;
+    if (k & K_MENU) {
+        if (dt_focus == 2) { if (dt_film > 0) { feat_fav_film_toggle(dt_film); menu_toast(feat_fav_film_get(dt_film) ? "Added to favorites" : "Removed from favorites", 1200); } else menu_toast("Camera style is always available", 1200); }
+        else if (dt_focus == 1) push(SC_PAGE, SECT_FINETUNE, 0);
+        else if (dt_film == cfg.look && dt_film) { load_film(0); menu_toast("Film unloaded: camera style", 1500); }
+        else { load_film(dt_film); menu_toast("Loaded", 1200); }
+    }
 }
 /* home (touch pass): the film card (with its Fine-tune button) and a grid of tiles: 3 across, then rows of 2 */
 static void tile_rect(int i, int *x, int *y, int *w, int *h)          /* i: section 1..nsects-1 */
@@ -639,7 +665,7 @@ static void lut_preview_tick(void)
  * (momentum, rubber band), horizontal on a number row scrubs the value, from the left edge goes back, elsewhere on a section
  * page switches section; a release off the target cancels. Steppers repeat while held (380 ms, then faster). */
 #define HT(t, i) ((t) << 12 | ((i) & 0xfff))
-enum { T_ROW = 1, T_TILE, T_CARD, T_FT, T_OPT, T_OK, T_CANCEL, T_DONE, T_SCRIM, T_MINUS, T_PLUS, T_SLIDE, T_SHTAB, T_CAN, T_INFO, T_DTBTN, T_DTNAV, T_PEEK };
+enum { T_ROW = 1, T_TILE, T_CARD, T_FT, T_OPT, T_OK, T_CANCEL, T_DONE, T_SCRIM, T_MINUS, T_PLUS, T_SLIDE, T_SHTAB, T_CAN, T_INFO, T_DTBTN, T_DTNAV, T_PEEK, T_FAVB };
 static int section_page(void) { const frame *f = &stk[sp]; return f->scr == SC_PAGE && !f->pg && f->sect >= 0 && f->sect < nsects && !s9_ret; }
 static int section_next(int d) { for (int i = stk[sp].sect + d; i >= 0 && i < nsects; i += d) if (sects[i].kind == SK_PAGES) return i; return -1; }
 static void section_step(int d)
@@ -686,6 +712,7 @@ static void fire(int id, int x, int y)
     case T_DTBTN: dt_focus = i; key_detail(K_MENU); break;
     case T_DTNAV: detail_step(i ? 1 : -1); break;
     case T_PEEK: if (i == 3) compact = 1; else if (i == 0) key_peek(K_LEFT); else if (i == 1) key_peek(K_RIGHT); else compact = 0; break;
+    case T_FAVB: if (s == SC_LUT && L.n && lr_kind[L.sel] == LR_LUT) lut_fav_toggle(lr_val[L.sel]); else menu_toast("Select a LUT first", 1200); break;
     }
     if (ui_sig() != sig) { tap_t = now; tap_x = x; tap_y = y; }
 }
@@ -1056,7 +1083,9 @@ static void lrow(int i, int y, int sel)
     int h = L.h[i], rx = P_X + P_W - 18, lx = P_X + 20, cy = y + h / 2; char b[48], c[24];
     u32 lc = sel ? C_TEXT : ui_gray(205);
     switch (lr_kind[i]) {
-    case LR_HEADER: { int g = lr_val[i], n = 0; for (int k = 0; k < n_luts; k++) n += g == -2 ? lut_group[k] != N_LUT_GROUPS - 1 : lut_group[k] == g; header_row(g == -2 ? "Built-in" : g == N_LUT_GROUPS - 1 ? "On the card" : LUT_GROUP[g], y, g == -2 ? n : g == N_LUT_GROUPS - 1 ? n : 0); return; }
+    case LR_HEADER: { int g = lr_val[i], n = 0; for (int k = 0; k < n_luts; k++) n += g == -2 ? lut_group[k] != N_LUT_GROUPS - 1 : g == N_LUT_GROUPS - 1 ? lut_group[k] == g : 0;
+        if (g == -3) { for (int k = 0; k < feat_fav_lut_count(); k++) if (feat_fav_lut_at(k) >= 0) n++; header_row("Favorites", y, n); return; }
+        header_row(g == -2 ? "Built-in" : g == N_LUT_GROUPS - 1 ? "On the card" : LUT_GROUP[g], y, g == -2 ? n : g == N_LUT_GROUPS - 1 ? n : 0); return; }
     case LR_BASE: { int card = cfg.lut > 0 && feat_lut_is_card(cfg.lut - 1); const char *v = card ? (feat_lut_base(cfg.lut - 1) ? "V-Log L" : "Camera style") : "Rec.709";
         g_textb(&F_ROW, lx, cy - 2, "Input base", lc, 0); g_textb(&F_XS, lx, cy + 22, card ? "OF THE ACTIVE CARD LUT" : "BUILT-IN: CAMERA STYLE", C_TEXT3, 24);
         if (card) value_pill(rx, cy, v, sel); else g_textb_r(&F_MDB, rx, cy + 7, v, C_TEXT3, 0); break; }
@@ -1070,10 +1099,12 @@ static void lrow(int i, int y, int sel)
     case LR_MODE: { const item *it = lut_mode_item; value_text(it, b); int w = g_textb_w(&F_MDB, b, 0);
         label_fit(lx, cy + 8, it->label, lc, rx - w - 50 - lx);
         g_textb_r(&F_MDB, rx - 20, cy + 7, b, sel ? C_ACCENT : C_TEXT2, 0); chev(rx - 4, cy, sel ? C_ACCENT : C_TEXT3); break; }
-    case LR_LUT: { int k = lr_val[i], on = cfg.lut == k + 1;
-        label_fit(lx, cy - 2, lut_name[k], on ? C_ACCENT : lc, rx - (on ? 80 : 20) - lx);
+    case LR_LUT: { int k = lr_val[i], on = cfg.lut == k + 1, fav = feat_fav_lut_get(k);
+        label_fit(lx, cy - 2, lut_name[k], on ? C_ACCENT : lc, rx - (on ? 80 : fav ? 58 : 20) - lx);
         upper(b, lut_src(k), sizeof b); s_cat(b, feat_lut_base(k) ? "  ·  V-LOG" : "  ·  709"); g_textb(&F_XS, lx, cy + 22, b, C_TEXT3, 24);
-        if (on) { g_rrect(rx - 56, cy - 15, 56, 30, 15, C_ACCENT); g_textb_c(&F_XS, rx - 28, cy + 5, "ON", ui_gray(14), 24); } break; }
+        if (on) { g_rrect(rx - 56, cy - 15, 56, 30, 15, C_ACCENT); g_textb_c(&F_XS, rx - 28, cy + 5, "ON", ui_gray(14), 24); }
+        else if (fav) tag(rx - 46, cy, "FAV", C_ACCENT2);
+        break; }
     }
 }
 static int lut_scrub(int i) { return lr_kind[i] == LR_STRENGTH; }
@@ -1091,11 +1122,15 @@ static void preview_lut(void)
     for (int i = 0; i < 11; i++) { int xa = x0 + i * ww / 11, xb = x0 + (i + 1) * ww / 11; g_fill(xa, wy, xb - xa, 22, lp_wedge[i]); }
     g_rframe(x0 - 1, wy - 1, ww + 2, 24, 2, 1, ui_gray(60));
     int k = L.n ? lr_kind[L.sel] : 0;
+    int show_fav = k == LR_LUT, rsel = show_fav ? lr_val[L.sel] : -1;
     const char *h = k == LR_OFF ? "Switch the 3D LUT stage off: the camera's own colour" : k == LR_STRENGTH ? "0% = the base only (camera style, or plain V-Log L), 100% = the full LUT" : k == LR_BASE ? "V-Log L: NOVA sets the V-Log L curve and feeds the LUT V-Log, as Lumix Real Time LUTs"
                   : k == LR_MODE ? (lut_mode_item->help ? lut_mode_item->help : "") : "Tap to load it into the camera's 9x9x9 colour table, tap again to switch it off";
-    int lines = (PV_Y + PV_H - 40 - (wy + 44)) / 21; if (lines > 0) ui_wrap(&F_SM, h, PV_X + 14, wy + 50, PV_W - 28, 21, C_TEXT2, 1, lines > 5 ? 5 : lines);
-    if (lp_want != lp_idx) g_textb_c(&F_XS, cx, PV_Y + PV_H - 14, "READING THE CARD…", C_TEXT3, 32);
-    else { b[0] = 0; s_cat(b, tr("OPACITY ")); char t[8]; fmt_int(t, ui_lut_strength); s_cat(b, t); s_cat(b, "%"); g_textb_c(&F_XS, cx, PV_Y + PV_H - 14, lp_ok ? b : "LUT PREVIEW", C_TEXT3, 40); }
+    int capy = PV_Y + PV_H - (show_fav ? 56 : 14);
+    int lines = (capy - 10 - (wy + 44)) / 21; if (lines > 0) ui_wrap(&F_SM, h, PV_X + 14, wy + 50, PV_W - 28, 21, C_TEXT2, 1, lines > 5 ? 5 : lines);
+    if (show_fav) { int on = feat_fav_lut_get(rsel); ui_button(PV_X + 14, PV_Y + PV_H - 42, PV_W - 28, 32, on ? "Unfavorite" : "Favorite", on ? 1 : 0, 0, pressed_id() == HT(T_FAVB, 0));
+        ui_hit(PV_X + 8, PV_Y + PV_H - 48, PV_W - 16, 42, HT(T_FAVB, 0), 0); }
+    if (lp_want != lp_idx) g_textb_c(&F_XS, cx, capy, "READING THE CARD…", C_TEXT3, 32);
+    else { b[0] = 0; s_cat(b, tr("OPACITY ")); char t[8]; fmt_int(t, ui_lut_strength); s_cat(b, t); s_cat(b, "%"); g_textb_c(&F_XS, cx, capy, lp_ok ? b : "LUT PREVIEW", C_TEXT3, 40); }
 }
 static void draw_lut(void)
 {
@@ -1104,7 +1139,8 @@ static void draw_lut(void)
     g_rrect(PV_X, PV_Y, PV_W, PV_H, 16, C_CARD); g_clip(PV_X, PV_Y, PV_W, PV_H); preview_lut(); g_noclip();
     draw_list_rows(lrow, lut_scrub);
     int k = L.n ? lr_kind[L.sel] : 0;
-    if (!touch_mode) { hint h[] = { { "^v", "Select", K_DOWN }, { "<>", k == LR_LUT ? "Pack" : "Change", K_RIGHT }, { "SET", k == LR_LUT && cfg.lut == lr_val[L.sel] + 1 ? "Off" : "Apply", K_MENU }, { "Fn2", "Back", K_FN2 }, { "DISP", "Peek", K_DISP } }; ui_hints(h, 5); }
+    int fav = k == LR_LUT && feat_fav_lut_get(lr_val[L.sel]);
+    if (!touch_mode) { hint h[] = { { "^v", "Select", K_DOWN }, { "<>", k == LR_LUT ? "Pack" : "Change", K_RIGHT }, { "SET", k == LR_LUT && cfg.lut == lr_val[L.sel] + 1 ? "Off" : "Apply", K_MENU }, { "PLAY", fav ? "Unstar" : "Favorite", K_PLAY }, { "Fn2", "Back", K_FN2 }, { "DISP", "Peek", K_DISP } }; ui_hints(h, 6); }
     if (tc.down && tc.mode == M_SCRUB) { char c[12]; fmt_int(c, ui_lut_strength); s_cat(c, "%"); ui_bubble(clampi(tc.x, 60, PV_X - 60), row_y(tc.id & 0xfff) + 4, c); }
 }
 /* ---------------------------------------------------------------- film shelf (fos_shelf.c) */
@@ -1244,15 +1280,16 @@ static void draw_detail(void)
         for (int i = 0; i < 24; i++) { int px = cx0 + (i % 6) * 29, py = cy0 + (i / 6) * 24;
             g_fill(px, py, 27, 11, dt_orig[i]); g_fill(px, py + 11, 27, 11, dt_tab_key == f * 8 + dt_var(f) ? dt_patch[i] : dt_orig[i]); }
     }
-    int loaded = f && f == cfg.look;
-    { int pid = pressed_id(), kf = !touch_mode;                    /* touch pass: 170 x 56 buttons, targets 176 x 84 */
-      ui_button(x, 354, 170, 56, loaded ? "Unload" : (f ? "Load film" : "Use camera"), 1, kf && !dt_focus, pid == HT(T_DTBTN, 0));
-      ui_button(x + 186, 354, 170, 56, "Fine-tune", 0, kf && dt_focus, pid == HT(T_DTBTN, 1));
-      ui_hit(x - 6, 340, 182, 84, HT(T_DTBTN, 0), 0); ui_hit(x + 186 - 6, 340, SCR_W - (x + 180), 84, HT(T_DTBTN, 1), 0); }
+    int loaded = f && f == cfg.look, fav = feat_fav_film_get(f);
+    { int pid = pressed_id(), kf = !touch_mode;                    /* touch pass: 108 x 56 buttons, targets 116 x 84 */
+      ui_button(x, 354, 108, 56, loaded ? "Unload" : (f ? "Load" : "Use camera"), 1, kf && dt_focus == 0, pid == HT(T_DTBTN, 0));
+      ui_button(x + 120, 354, 108, 56, "Tune", 0, kf && dt_focus == 1, pid == HT(T_DTBTN, 1));
+      ui_button(x + 240, 354, 108, 56, fav ? "Starred" : "Favorite", 0, kf && dt_focus == 2, pid == HT(T_DTBTN, 2));
+      ui_hit(x - 6, 340, 120, 84, HT(T_DTBTN, 0), 0); ui_hit(x + 114, 340, 120, 84, HT(T_DTBTN, 1), 0); ui_hit(x + 234, 340, SCR_W - (x + 234), 84, HT(T_DTBTN, 2), 0); }
     b[0] = 0; if (f > 0 && lutf) { s_cat(b, "3D LUT \""); s_cat(b, feat_film_var_name(f, dt_var(f))); s_cat(b, "\""); if (feat_film_nvar(f)) { s_cat(b, "  ·  "); fmt_int(t, feat_film_nvar(f)); s_cat(b, t); s_cat(b, tr(" variants in Fine-tune")); } }
     else if (f > 0) { s_cat(b, "NOVA look \""); s_cat(b, look_get(f)->name); s_cat(b, "\"  ·  ‹ › previous / next film"); } else s_cat(b, tr("No film: whatever Photo Style the camera is set to"));
     g_textb_fit(&F_SM, x, HINTS_Y - 12, b, C_TEXT3, 0, SCR_W - x - 20);
-    if (!touch_mode) { hint h[] = { { "<>", "Film", K_RIGHT }, { "^v", "Button", K_DOWN }, { "SET", dt_focus ? "Fine-tune" : loaded ? "Unload" : "Load", K_MENU }, { "Fn2", "Back", K_FN2 } }; ui_hints(h, 4); }
+    if (!touch_mode) { hint h[] = { { "<>", "Film", K_RIGHT }, { "^v", "Button", K_DOWN }, { "SET", dt_focus == 2 ? (fav ? "Unstar" : "Favorite") : dt_focus ? "Tune" : loaded ? "Unload" : "Load", K_MENU }, { "Fn2", "Back", K_FN2 } }; ui_hints(h, 4); }
 }
 /* ---------------------------------------------------------------- tools that draw themselves */
 static void draw_app(void)
@@ -1375,7 +1412,7 @@ int menu_test_select(const char *w)
     int s = stk[sp].scr;
     if (!g_open) return -1;
     if (s == SC_SHELF) {
-        for (int pass = 0; pass < 2; pass++) for (int g = 0; g < SH_COUNT; g++) { if (!shelf_visible(g) || g == SH_RECENT) continue; shelf_fill(g, cfg.look);
+        for (int pass = 0; pass < 2; pass++) for (int g = 0; g < SH_COUNT; g++) { if (!shelf_visible(g) || g == SH_RECENT || g == SH_FAV) continue; shelf_fill(g, cfg.look);
             for (int i = 0; i < sh_n; i++) { int f = sh_list[i]; const char *n = f ? look_get(f)->name : "Camera style";
                 if (pass ? (s_has(n, w) || s_has(film_name(f), w)) : (s_eq(n, w) || s_eq(film_name(f), w))) { sh_target = i; sh_pos.x = i << 16; sh_pos.v = 0; return i; } } }
         return -1;
