@@ -28,6 +28,8 @@ developer/tools/port13/cache/
 /work/
 
 # release and installer artefacts
+developer/gen/films_src/lut-archive/
+
 tools/release/out/
 tools/release/.cache/
 tools/release/.build/
