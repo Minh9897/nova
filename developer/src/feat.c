@@ -11,6 +11,7 @@
 #include "g9grain.h"                                                  /* G9G */
 #include "lutgroups.h"
 #include "g9menu.h"   /* G9P */
+#include "g9_rating.h" /* JPEG preset metadata */
 #include "boot.h"
 #include "i18n.h"
 config cfg;
@@ -490,17 +491,33 @@ static void br_apply(void)
 void feat_apply_video(void)
 {
     u32 q = S_BASE + 0x1db;
+#ifdef NOVA_FHDPLAY
+    extern int fhd_playback_set(int on);
+    static int fhd_choice;
+    if (p_recording()) { cfg.vq = fhd_choice; set_status("Not while recording"); return; }
+#endif
     gate_apply();
     c24_apply();
     if (cfg.vq > 0 && c24_state_get()) { cfg.vq = 0; set_status("Hidden quality: switch 4K 24p off first"); }
     if (cfg.vq > 0 && cfg.vq < (int)sizeof VQ_ID) {
         if (p_peek8(S_BASE + 0x15c) != 5) { set_status("Quality override needs Rec Format = MP4"); cfg.vq = 0; }
         else if (ql_install() < 0 || qv_install() < 0) { cfg.vq = 0; set_status("Hidden quality: camera quality checks not as expected, not applied"); }
+#ifdef NOVA_FHDPLAY
+        else if (fhd_playback_set(1) < 0) { cfg.vq = 0; set_status("Hidden quality: playback patch unavailable"); }
+#endif
         else { if (vq_saved < 0) { vq_saved = p_peek8(q); if (vq_is_hidden((u32)vq_saved)) vq_saved = (int)vq_stock_fallback(); }   /* persisted hidden id after a restart */
                int t = p_ui_call((u32)&vq_set_job | 1, VQ_ID[cfg.vq], 0, 0, 0); if (t >= 0) vq_dbg[3]++; vq_want = VQ_ID[cfg.vq];
-               { extern int c24_fix_extra; c24_fix_extra = VQ_ID[cfg.vq]; } /* b32: repair the LPCM clips after recording (b34: the id picks the tag) */   /* the camera's own setter, in the UI task (instrumented) */
+#ifndef NOVA_FHDPLAY
+               { extern int c24_fix_extra; c24_fix_extra = VQ_ID[cfg.vq]; } /* repair the LPCM clips after recording */
+#endif
                set_status(t >= 0 ? "Hidden quality selected (camera setter)" : "Hidden quality: camera UI task not reachable"); }
     }
+#ifdef NOVA_FHDPLAY
+    if (!cfg.vq && fhd_choice && fhd_playback_set(0) < 0) {
+        cfg.vq = fhd_choice; set_status("Hidden quality: restore failed; restart camera"); return;
+    }
+    fhd_choice = cfg.vq;
+#endif
     if (cfg.vq == 0) { vq_want = 0; extern int c24_fix_extra; c24_fix_extra = 0; }
     if (cfg.vq == 0 && vq_saved >= 0) { if (vq_orig_ok) p_ui_call((u32)&vq_set_job | 1, 0, 1, 0, 0); else p_ui_call(QL_SET | 1, (u32)vq_saved, 0, 0, 0); vq_saved = -1; vq_dbg[5]++; set_status("Camera quality restored"); }
     if (cfg.vq == 0 && vq_saved < 0) { ql_remove(); qv_remove(); }     /* after the setter put a listed quality back */
@@ -1077,12 +1094,16 @@ int feat_chip_text(char *b)
         return 6 | (a << 8); } }
     if (note_until && (int)(now - note_until) < 0) { s_cat(b, note_txt); return 3; }
     note_until = 0;
-    if (cfg.hud && cfg.sscan) { feat_sscan_text(b); if (cfg.look) { s_cat(b, "  ·  "); s_cat(b, look_get(cfg.look)->name); } return 1; }   /* Synchro Scan first: the camera shows the standard Tv */
-    if (cfg.hud && (cfg.look || (cfg.lut > 0 && cfg.lut <= n_luts) || tone_active() || cfg.rec_limit_off)) {
-        s_cat(b, cfg.look ? look_get(cfg.look)->name : (tone_active() ? "Tone" : "")); if (cfg.look && tone_active()) s_cat(b, tr(" +tone"));
-        if (cfg.lut > 0 && cfg.lut <= n_luts) { if (b[0]) s_cat(b, "  ·  "); s_cat(b, tr("LUT ")); s_cat(b, lut_name[cfg.lut - 1]); }
-        if (cfg.rec_limit_off) s_cat(b, b[0] ? "  ·  no limit" : "No limit");
-        return 1;
+    int prof = cfg.profile >= 1 && cfg.profile <= NOVA_PROFILES;
+    if (cfg.hud && (prof || cfg.sscan || cfg.look || (cfg.lut > 0 && cfg.lut <= n_luts) || tone_active() || cfg.rec_limit_off)) {
+        char *p = b;
+        if (prof) { p = s_cat(p, "P"); p += fmt_int(p, cfg.profile); }   /* compact current-profile marker: P1..P8 */
+        if (cfg.sscan) { char s[24]; feat_sscan_text(s); if (p != b) p = s_cat(p, "  ·  "); p = s_cat(p, s); }   /* Synchro Scan first: the camera shows the standard Tv */
+        if (cfg.look) { if (p != b) p = s_cat(p, "  ·  "); p = s_cat(p, look_get(cfg.look)->name); if (tone_active()) p = s_cat(p, tr(" +tone")); }
+        else if (tone_active()) { if (p != b) p = s_cat(p, "  ·  "); p = s_cat(p, "Tone"); }
+        if (cfg.lut > 0 && cfg.lut <= n_luts) { if (p != b) p = s_cat(p, "  ·  "); p = s_cat(p, tr("LUT ")); p = s_cat(p, lut_name[cfg.lut - 1]); }
+        if (cfg.rec_limit_off) { if (p != b) p = s_cat(p, "  ·  "); p = s_cat(p, "No limit"); }
+        return p != b ? 1 : 0;
     }
     return 0;
 }
@@ -1262,15 +1283,19 @@ void feat_autosave_tick(u32 now, int open)
  * settings (firmware apply chain in the UI task, g9cs_restore). Save: when the settings differ from the file for 10 s,
  * at most once a minute, with the NOVA.CFG rules (no menu, no recording, shooting screen, 4 s after a shutter press) and
  * the file gate (nova_fs_ok). Never in the first 20 s after NOVA came up (a reload may still be running). */
-int g9cs_init(void); int g9cs_current_crc(int with_slots, u32 *crc); u32 g9cs_file_crc(int slot); int g9cs_save(int slot, int with_slots); int g9cs_restore(int slot, int with_slots);
+int g9cs_init(void); int g9cs_current_crc(int with_slots, u32 *crc); u32 g9cs_file_crc(int slot, u32 *poweroff); int g9cs_save(int slot, int with_slots); int g9cs_restore(int slot, int with_slots);
+#define CS_POWEROFF 0x00041fe4u
 volatile int cs_auto_dbg[4];                                            /* reloads, saves, last result, last crc */
 static u32 cs_file, cs_t0, cs_diff_t, cs_save_t; static int cs_ok = -1;
 void feat_cs_boot(void)
 {
     cs_t0 = p_ticks(); if (!cs_t0) cs_t0 = 1; cs_ok = g9cs_init();
     if (cs_ok || !cfg.g9_cs_auto) return;
-    u32 cur = 0; cs_file = g9cs_file_crc(cfg.g9_cs_slot);
-    if (cs_file && !g9cs_current_crc(cfg.g9_cs_cslots, &cur) && cur != cs_file) { cs_auto_dbg[2] = g9cs_restore(cfg.g9_cs_slot, cfg.g9_cs_cslots); cs_auto_dbg[0]++; }
+    /* A file written before the last power-off is stale: the camera persisted its own settings at power-off and those are
+     * newer than the snapshot. Reloading it there reverted every native change made before switching off (for example
+     * Rec Format MP4 / Rec Quality FHD). Only reload when the power-off counter still matches the file. */
+    u32 cur = 0, po = 0; cs_file = g9cs_file_crc(cfg.g9_cs_slot, &po);
+    if (cs_file && po == p_peek32(CS_POWEROFF) && !g9cs_current_crc(cfg.g9_cs_cslots, &cur) && cur != cs_file) { cs_auto_dbg[2] = g9cs_restore(cfg.g9_cs_slot, cfg.g9_cs_cslots); cs_auto_dbg[0]++; }
 }
 static void cs_auto_tick(u32 now, int open)
 {
@@ -1406,7 +1431,7 @@ void feat_boot_apply(void)
 void feat_init(void) { feat_defaults(); luts_scan(); user_looks_scan(); feat_load(); i18n_init(); ucam_init(); }
 /* ---------- settings profiles (a:\NOVAP1.CFG .. NOVAP8.CFG) ----------
  * A profile is a snapshot of the complete NOVA.CFG key=value text. NOVA.CFG stays the active configuration and keeps
- * autosaving; cfg.profile records the slot last loaded / saved, so "Profile: next" can cycle through the saved slots.
+ * autosaving; cfg.profile records the slot last loaded / saved, so "Profile: next" / "Profile: Back" cycle through the saved slots.
  * Loading resets to defaults first (keys missing from an older profile file get their defaults), applies every feature
  * through the same functions the menu uses, and marks NOVA.CFG for saving once it is safe. Profile files are never
  * overwritten by autosave: they change only with Save to slot / Delete slot. */
@@ -1492,18 +1517,23 @@ int feat_profile_delete(int slot)
     if (cfg.profile == slot) { cfg.profile = 0; prof_note_state(); }
     return PROF_OK;
 }
-int feat_profile_next(void)
+static int prof_step(int dir)
 {
     if (p_recording()) return PROF_E_REC;
-    int start = cfg.profile; if (start < 1 || start > NOVA_PROFILES) start = 0;
+    int start = cfg.profile;
+    if (start < 1 || start > NOVA_PROFILES) start = dir > 0 ? 0 : NOVA_PROFILES + 1;
     for (int k = 1; k <= NOVA_PROFILES; k++) {
-        int s = start + k; if (s > NOVA_PROFILES) s -= NOVA_PROFILES;
+        int s = start + dir * k;
+        while (s > NOVA_PROFILES) s -= NOVA_PROFILES;
+        while (s < 1) s += NOVA_PROFILES;
         int r = feat_profile_load(s);
         if (r == PROF_OK) return s;
         if (r != PROF_E_MISSING && r != PROF_E_BAD) return r;
     }
     return PROF_E_NONE;
 }
+int feat_profile_next(void) { return prof_step(1); }
+int feat_profile_prev(void) { return prof_step(-1); }
 /* b26: menu freezes on the camera (b25). Longest time each step of NOVA's loop took, with the menu open / closed, for USB
  * reads: nova_step_max[id] (ms), nova_step_open[id] = same while a menu was open. ids: 0 render (fw.c), 1 NOVA.CFG
  * autosave, 2 camera-settings auto-save, 3 .cube conversion, 4 card LUT rescan, 5 24p fixer, 6 webcam poll (fw.c),
@@ -1513,6 +1543,7 @@ void step_max(int id, u32 t0) { extern int menu_is_open(void); u32 d = p_ticks()
 void feat_tick(u32 now, int open)
 {
     g9p_tick(now, open);   /* G9P */
+    g9_meta_tick(now, open);
     { u32 t0 = p_ticks(); feat_autosave_tick(now, open); step_max(1, t0); t0 = p_ticks(); cs_auto_tick(now, open); step_max(2, t0); } vq_trace_tick(now);
     { static u32 key_t; if (nova_raw_keys()) key_t = now ? now : 1;      /* b24: card LUT tables built in the background */
       (void)key_t; if (!open) { u32 t0 = p_ticks(); cube_cache_step(); step_max(3, t0); } }   /* b26: never while a menu is open */

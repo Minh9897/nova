@@ -166,4 +166,5 @@ void ovl_tick(u32 now)
 void ovl_menu(int open)
 {
     if (open) { ovl_band_claim(); if (!ready) ovl_init(); }
+    else hud_reflow();                       /* the menu may have changed a camera overlay setting (Guide Line): re-place the chip */
 }

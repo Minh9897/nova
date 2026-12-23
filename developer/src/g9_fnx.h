@@ -68,3 +68,4 @@ extern volatile u32 g9_fn_hold_mask;
 int  g9_fn_run(int id, int pressed);
 int  g9_fn_queue(int id, int pressed);           /* any task: p_ui_call(g9_fn_run); ticket > 0 or < 0 */
 void g9_fn_set_hold_id(int id);                  /* id that g9_fnx_key_filter reports as released (default G9FN_AF_SCOPE) */
+int  g9_fnx_ui_refresh(void);                    /* any task: refresh Touch Fn5..9 button states from the Fn table (UI task) */

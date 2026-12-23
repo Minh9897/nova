@@ -28,9 +28,9 @@ from the film itself. **Fine-tune** sets the **strength** (0 = plain camera, 100
 characteristic white-balance shift before the LUT so Auto WB does not wash out warm or tungsten stocks) plus manual
 **WB warmth** (amber/blue) and **WB tint** (green/magenta) sliders.
 
-Press **PLAY** on a film for its detail screen, then **Favorite** to star it. A **FAV** shelf tab lists your starred
-films for quick switching; favorites are saved automatically in `NOVA.CFG` (and in settings profiles). Up to 24 films
-can be starred.
+ Press **PLAY** on a film for its detail screen, then **Favorite** to star it. A **FAV** shelf tab lists your starred
+ films for quick switching; favorites are saved automatically in `NOVA.CFG` (and in settings profiles). Up to 24 films
+ can be starred. In the live preview strip (**DISP.** → *Try live*), **PLAY** switches the selected film on and off.
 
 <p>
   <img src="images/screens/film-shelf.png" alt="Film shelf" width="49%">
@@ -68,9 +68,12 @@ Like the Real-Time LUTs of newer Lumix cameras (called **Live LUT** in NOVA's me
 - **Your own LUTs:** standard `.cube` files (2 to 65 points) from a `LUTS` folder on the card, converted by the camera.
 - **Base:** *Camera style* (the LUT goes on top of your Photo Style or film) or *V-Log L* (for LUTs made for V-Log).
 - **Opacity** 0–100 %, and a **preview** of the colour chart through the whole chain.
-- **Favorites:** highlight a LUT and press **PLAY** (or tap the **Favorite** button in the preview panel) to star it.
-  Starred LUTs appear in a **Favorites** section at the top of the list. LUT favorites are stored by name in
-  `NOVA.CFG`, so they follow the LUT when the card's LUT list changes.
+- **Favorites:** highlight a LUT and press **PLAY** (or tap **Favorite**) to star it. From NOVA Home, press
+  **PLAY** or tap **LUT favorites** to choose from just your starred LUTs. In Live LUT, **Fn1** switches between
+  favorites and the full library. Favorites are stored by name in `NOVA.CFG`, so they follow the LUT when the
+  card's LUT list changes.
+- **Live preview:** press **DISP.** (*Peek*), then **PLAY** (or tap the name in the strip) to switch the selected LUT off
+  and on while changing the selection with ◂ / ▸.
 
 <p>
   <img src="images/screens/lut.png" alt="Live LUT page" width="49%">
@@ -142,11 +145,12 @@ Overlays are drawn only where the camera shows nothing, so they never cover the 
 - **Exposure offset adjust** per metering mode.
 - **AF point scope** – magnify the AF point (Fn function).
 - **Night mode** – red monitor / viewfinder for the dark (in *Interface*).
-- **NOVA Fn** – two Fn assignments that can run one of 32 NOVA functions: AF point scope, night mode, 11 one-press
+- **NOVA Fn** – two Fn assignments that can run one of 30 NOVA functions: AF point scope, night mode, 11 one-press
   white balances, 10 one-press Photo Styles, video record, record/playback, operation lock and more.
 - **Save camera settings** to the card (`NOVACSnn.BIN`) and **check** them (*Tools*).
 
 These features are applied only when you switch them on, or at every start if you turn on **Apply at start-up**.
+**NOVA Fn** assignments are always restored at start.
 
 <p>
   <img src="images/screens/exposure.png" alt="Exposure and focus page" width="49%">
@@ -207,8 +211,9 @@ row.
 
 - **NOVA settings** – shows that settings are saved automatically (`NOVA.CFG`).
 - **Profiles** – save up to 8 complete NOVA settings snapshots on the card (`NOVAP1.CFG` … `NOVAP8.CFG`) and
-  load or delete them from the camera; the **Profile: next** NOVA Fn function cycles through the saved snapshots
-  without opening a menu. `NOVA.CFG` stays the active configuration, so edits keep autosaving there.
+  load or delete them from the camera; the **Profile: next** and **Profile: Back** NOVA Fn functions cycle through
+  the saved snapshots without opening a menu, and the status chip shows the active profile as **P1** … **P8**.
+  `NOVA.CFG` stays the active configuration, so edits keep autosaving there.
 - **Reset NOVA settings** – everything back to default (asks first).
 - **USB webcam (1080p, 30 fps)** – streams crisp 1920×1080 MJPEG over the camera's USB cable (virtual HDMI path,
   no capture card needed) using the standalone **NOVA Webcam** app for Windows, macOS and Linux. Tested on my Lumix

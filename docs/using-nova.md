@@ -119,7 +119,17 @@ camera's own screen (for example Photo Style) open that screen and come back to 
   films appear on the **FAV** shelf tab.
 - **Live LUTs:** highlight a LUT on the **Live LUT** screen and press **PLAY** to star/unstar it; with touch, tap
   **Favorite** in the preview panel. Starred LUTs appear in the **Favorites** section at the top of the list.
+- **Quick selection:** from NOVA Home, press **PLAY** or tap **LUT favorites**. Use the dial or arrows to
+  highlight a favorite and press **SET**, or tap its row. **DISP.** lets you cycle through just your favorites live.
+  In Live LUT, press **Fn1** or tap **Favorites** / **All LUTs** to switch lists.
 - Favorites are saved in `NOVA.CFG` and included when you save a settings profile.
+
+### Switch a film or LUT on and off while previewing
+
+On the film shelf press **DISP.** (*Try live*), or on the Live LUT screen press **DISP.** (*Peek*), to shrink the menu
+to the live strip with the picture visible. Use ◂ / ▸ to change the selection live, then press **PLAY** — or tap the
+name in the strip — to switch the selected film or LUT off and on for comparison. Leaving the strip with **DISP.** or a
+half-press re-applies the selected effect.
 
 <p>
   <img src="images/screens/s9-photo.png" alt="S9-style menu, Photo tab" width="45%">
@@ -145,16 +155,28 @@ the menu closes (or a moment later when switching with the Fn button).
 - **Slot** – choose 1–8; **Slot state** shows saved / empty / active.
 - **Save to slot** – write the current settings to that slot and make it the active profile.
 - **Load from slot** – restore that snapshot and apply its settings immediately; refused while recording.
-- **Next profile** – load the next saved slot, wrapping around.
+- **Next profile** / **Previous profile** – load the next or previous saved slot, wrapping around.
 - **Delete slot** – remove that snapshot; the current settings are unchanged.
 
-For one-button switching, assign **Profile: next** in *Interface > NOVA Fn* (function A or B) to a camera Fn
-button. Each press loads the next saved profile and shows its number in the status chip. Profile snapshots are
+For one-button switching, assign **Profile: next** or **Profile: Back** in *Interface > NOVA Fn* (function A or B)
+to a camera Fn button. Each press loads the next/previous saved profile and shows its number in the status chip;
+while a profile is active the status chip in live view also shows it as **P1** … **P8**. Profile snapshots are
 plain `NOVA.CFG`-format files, so you can also back them up or copy them between cards. Video modes are only
 applied when the camera is set up for them, just like at start-up.
 
 Video modes (open gate, 4K 24p, hidden quality, 4K bitrate) are re-applied at start-up only if the camera is set up
 for them; otherwise they stay off and NOVA shows a note.
+
+## Preset metadata in JPEG files
+
+When a film, Live LUT, tone tuner, colour mixer or grain setting is active, NOVA writes the active preset into the
+JPEG's XMP APP1 segment after the shot has finished (about 4 seconds after the last shot/burst on the card). It uses
+the camera's unused Exif padding, so the image, file size and scan data are unchanged; RAW files are not modified.
+
+Fields are in the `nova` XMP namespace (`https://github.com/Minh9897/nova/ns/1.0/`):
+`nova:Film`, `nova:FilmVariant`, `nova:FilmStrength`, `nova:LUT`, `nova:LUTOpacity`, `nova:LUTBase`, `nova:Grain`,
+`nova:Tone`, `nova:ColourMixer`, `nova:FilmActive`, `nova:LUTActive`. Use `exiftool -a -G1 -s photo.JPG` to see them.
+Bursts queue up to 8 frames; if a card is removed or a frame is already gone, the metadata write is skipped safely.
 
 ## Updating
 

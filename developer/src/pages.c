@@ -184,9 +184,20 @@ extern int og_uv; void og_uv_changed(void);
 static void uv_changed(item *it) { (void)it; og_uv_changed(); }
 static item it_video[] = {
  {"Remove 29:59 limit", IT_TOGGLE, FL_EXP, IC_TIMER, &cfg.rec_limit_off, 0,0, 0,0,0,0, limit_changed, 0, "Patches the limit check in RAM; reverts at power cycle", 0},
- {"Hidden quality", IT_CHOICE, FL_EXP, IC_MOVIE_FILTER, &cfg.vq, VQN, N(VQN), 0,0,0,0, video_changed, 0, "Hidden encoder modes (MP4). Records fine; clips play on a computer, not in the camera. Set back to Camera menu before power-off", 0},
+ {"Hidden quality", IT_CHOICE, FL_EXP, IC_MOVIE_FILTER, &cfg.vq, VQN, N(VQN), 0,0,0,0, video_changed, 0,
+#ifdef NOVA_FHDPLAY
+  "AAC for playback. Test short clips.",
+#else
+  "Hidden encoder modes (MP4). Records fine; clips play on a computer, not in the camera. Set back to Camera menu before power-off",
+#endif
+  0},
  {"4K bitrate (experimental)", IT_CHOICE, FL_EXP, IC_SPEED, &cfg.br4k, BR4K, N(BR4K), 0,0,0,0, video_changed, 0, "4K modes incl. 4K 24p and open gate: encoder target raised; needs a V60+ card. Experimental: may stop or block recording (then set Camera, or pull the battery). Camera at every start", 0},
- {"Open gate", IT_CHOICE, FL_EXP, IC_ASPECT_RATIO, &cfg.open_gate, GATE, N(GATE), 0,0,0,0, video_changed, 0, "Rec Quality 4K 24p + Aspect Ratio 4:3: 3328x2496 24p from the full sensor height (crop 1.11). Not with 4K Photo", 0},
+ {"Open gate", IT_CHOICE, FL_EXP, IC_ASPECT_RATIO, &cfg.open_gate, GATE, N(GATE), 0,0,0,0, video_changed, 0,
+#ifdef NOVA_OG4320
+  "Experimental 4320x3240 (crop 1.06) to 3328x2496. Set 4K 24p + 4:3, no 4K Photo. Check for a bottom band", 0},
+#else
+  "Rec Quality 4K 24p + Aspect Ratio 4:3: 3328x2496 24p from the full sensor height (crop 1.11). Not with 4K Photo", 0},
+#endif
  {"4K 24p", IT_CHOICE, FL_EXP, IC_MOVIE_FILTER, &cfg.c24, C24, N(C24), 0,0,0,0, video_changed, 0, "Set Rec Quality 4K 24p first. 24.00p crop, or 23.98/24.00p full width (Aspect Ratio 16:9). Not with Open gate / Hidden quality", 0},
  {"Ultraviolet", IT_TOGGLE, FL_EXP, IC_VIGNETTE, &og_uv, 0,0, 0,0,0,0, uv_changed, 0, "Full-sensor open gate only: swaps the sensor's colour phase for a purple dream look", 0},
  {"Synchro Scan", IT_HEADER, 0, -1, 0,0,0,0,0,0,0,0,0,0,0},
@@ -232,7 +243,7 @@ static item it_disp[] = {
 #endif
  {"Accent colour", IT_CHOICE, 0, IC_PALETTE, &cfg.theme, THEMES, N(THEMES), 0,0,0,0, theme_changed, 0, 0, 0},
  {"Open NOVA with", IT_CHOICE, 0, IC_SETTINGS, &cfg.open_combo, COMBO, N(COMBO), 0,0,0,0, 0, 0, "A short press keeps its normal camera function", 0},
- {"Status chip in live view", IT_TOGGLE, 0, IC_VISIBILITY, &cfg.hud, 0,0, 0,0,0,0, 0, 0, "Shows the active look while shooting", 0},
+ {"Status chip in live view", IT_TOGGLE, 0, IC_VISIBILITY, &cfg.hud, 0,0, 0,0,0,0, 0, 0, "Shows the active look and profile (P1..P8) while shooting", 0},
  {"Start-up indicator", IT_CHOICE, 0, IC_AUTO_AWESOME, &cfg.splash, SPLASH, N(SPLASH), 0,0,0,0, 0, 0, "Shows that NOVA is starting and when it is ready, then disappears by itself: a chip on the screen and / or the camera's lamp", 0},
  {"Touch control", IT_TOGGLE, 0, IC_TOUCH_APP, &menu_touch_on, 0,0, 0,0,0,0, 0, 0, "On by default: tap any row, drag to scroll, swipe from the left edge to go back. Off: NOVA's menus ignore taps (the panel still never reaches the camera while a menu is open)", 0},
  G9P_DISP_ITEMS,   /* G9P */
@@ -248,7 +259,7 @@ static void act_webcam(item *it)       /* plain On/Off: On starts the basic stre
     *it->val = feat_webcam_running();
     if (want && !*it->val) menu_toast(feat_status(), 2200);   /* only a refusal is reported */
 }
-/* ---- settings profiles: Tools > Profiles; Fn function "Profile: next" cycles the saved slots ---- */
+/* ---- settings profiles: Tools > Profiles; Fn functions "Profile: next" / "Profile: Back" cycle the saved slots ---- */
 static int prof_sel = 1, prof_sel_exists;
 static void prof_sync(void) { prof_sel_exists = feat_profile_exists(prof_sel); }
 static void act_prof_sel(item *it) { (void)it; prof_sync(); }
@@ -279,6 +290,14 @@ static void act_prof_next(item *it)
     else if (r == PROF_E_NONE) menu_toast("No saved profiles", 1600);
     else menu_toast("Profile load failed", 1600);
 }
+static void act_prof_prev(item *it)
+{
+    (void)it; int r = feat_profile_prev(); if (r > 0) prof_sel = r; prof_sync();
+    if (r > 0) prof_toast("Loaded profile ", r, 0);
+    else if (r == PROF_E_REC) menu_toast("Not while recording", 1800);
+    else if (r == PROF_E_NONE) menu_toast("No saved profiles", 1600);
+    else menu_toast("Profile load failed", 1600);
+}
 static void act_prof_delete(item *it)
 {
     (void)it; int r = feat_profile_delete(prof_sel); prof_sync();
@@ -302,6 +321,7 @@ static item it_profiles[] = {
  {"Save to slot", IT_ACTION, 0, IC_SAVE, 0, 0,0, 0,0,0,0, act_prof_save, 0, "Store all NOVA settings in this profile slot and make it the active profile", 0},
  {"Load from slot", IT_ACTION, 0, IC_RESTART_ALT, 0, 0,0, 0,0,0,0, act_prof_load, 0, "Load the stored snapshot and apply its settings (refused while recording)", 0},
  {"Next profile", IT_ACTION, 0, IC_CHEVRON_RIGHT, 0, 0,0, 0,0,0,0, act_prof_next, 0, "Load the next saved profile slot (wraps around)", 0},
+ {"Previous profile", IT_ACTION, 0, IC_ARROW_BACK, 0, 0,0, 0,0,0,0, act_prof_prev, 0, "Load the previous saved profile slot (wraps around)", 0},
  {"Delete slot", IT_ACTION, FL_DANGER, IC_REMOVE, 0, 0,0, 0,0,0,0, act_prof_delete, 0, "Remove this profile file from the card; current settings stay as they are", 0},
 };
 static const page pg_profiles = {"Profiles", IC_SAVE, it_profiles, N(it_profiles), 0, "Snapshots in NOVAP1.CFG .. NOVAP8.CFG; NOVA.CFG stays active"};
@@ -310,7 +330,7 @@ static item it_tools[] = {
  {"Screenshot", IT_ACTION, FL_EXP, IC_SCREENSHOT_MONITOR, 0, 0,0, 0,0,0,0, act_shot, 0, "Save the screen overlay to the card as a BMP", 0},
 #endif
  {"NOVA settings", IT_INFO, FL_LIVE, IC_SAVE, 0, 0,0, 0,0,0,0, 0, 0, "Saved automatically to NOVA.CFG on the card (shortly after a change, once the menu is closed) and read at start-up", inf_cfg},
- {"Profiles", IT_SUB, FL_NEW, IC_FOLDER, 0, 0,0, 0,0,0,0, 0, &pg_profiles, "Save up to 8 NOVA settings profiles to the card and switch between them without a computer; also as the NOVA Fn function Profile: next", inf_prof_active},
+ {"Profiles", IT_SUB, FL_NEW, IC_FOLDER, 0, 0,0, 0,0,0,0, 0, &pg_profiles, "Save up to 8 NOVA settings profiles to the card and switch between them without a computer; also as the NOVA Fn functions Profile: next / Profile: Back", inf_prof_active},
  {"Reset NOVA settings", IT_ACTION, FL_DANGER, IC_RESTART_ALT, 0, 0,0, 0,0,0,0, act_reset, 0, "Every NOVA setting back to its default and switched off; deletes NOVA.CFG", 0},
  {"USB webcam", IT_TOGGLE, FL_EXP, IC_USB, &ucam_ui_on, 0,0, 0,0,0,0, act_webcam, 0, "Streams the camera picture over USB to the GX80 Webcam app on the PC", 0},
  {"Webcam: camera HUD (experimental)", IT_TOGGLE, FL_EXP, IC_USB, &ucam_hud_on, 0,0, 0,0,0,0, 0, 0, "Adds the camera's HDMI on-screen info to the webcam picture. Experimental: may stop the stream after some seconds. Without HUD is the stable mode", 0},

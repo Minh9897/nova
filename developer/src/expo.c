@@ -248,6 +248,9 @@ int c24_fix_extra;                                /* set by feat.c while a hidde
  * every recording the quality actually in use (recording selection S2+0x8f5) is sampled; if it is a hidden "pro" FHD id
  * the repair runs after that recording, with that id (frame rate for the tag). */
 static int fhd_rec_id;
+#ifdef NOVA_FHDPLAY
+static int fhd_playback_on;
+#endif
 static int fhd_is_hidden(int q) { q &= 0x7f; return q == 0x2a || q == 0x2b || q == 0x2c || q == 0x2d || q == 0x2e || q == 0x2f || q == 0x34 || q == 0x35; }
 volatile int fhd_fix_dbg[6];                      /* last N, files fixed, last result, last moov offset, last stbl offset, already ok */
 static u32 rd_be(u32 off) { u8 b[4]; return rd_at(off, b, 4) ? 0xffffffffu : be32(b); }
@@ -389,7 +392,20 @@ int c24_fix_poll(void)
     int on = c24_state == C24_2400_CROP || c24_state == C24_2400_FW || og_is24c() || og_is24c23() || c24_fix_extra;   /* + open gate via key 0x94; b32: + hidden FHD repair */
     if (on) active_until = now + 120000u;
     if (c24_fix_off) return 0;
-    if (p_recording()) { int q = p_peek8(0x01f5d0c8u + 0x8f5); if (!fix_wasrec) fhd_rec_id = 0; if (fhd_is_hidden(q)) fhd_rec_id = q; fix_wasrec = 1; fix_t = now; pending = 0; return 0; }
+    if (p_recording()) {
+        int q = p_peek8(0x01f5d0c8u + 0x8f5);
+#ifdef NOVA_FHDPLAY
+        /* No LPCM gap in the AAC path. Don't sweep neighbouring files after these recordings. */
+        if (fhd_playback_on && fhd_is_hidden(q)) {
+            fix_wasrec = pending = fhd_rec_id = 0;
+            active_until = now;
+            return 0;
+        }
+#endif
+        if (!fix_wasrec) fhd_rec_id = 0;
+        if (fhd_is_hidden(q)) fhd_rec_id = q;
+        fix_wasrec = 1; fix_t = now; pending = 0; return 0;
+    }
     if (fix_wasrec) { fix_wasrec = 0; if (on || fhd_rec_id || (int)(active_until - now) > 0) { pending = 1; settle_from = 0; tries = 0; open_fails = 0; fixed_once = 0; } }
     if (!pending) return 0;
     if (!p_plain_shooting()) { settle_from = 0; if (now - fix_t > 30000u) pending = 0; return 0; }   /* playback / warning screen / mode change */
@@ -520,6 +536,33 @@ static void enc_bw(u32 from, u32 to, u8 *o)                   /* Thumb-2 B.W (T4
     u32 h2 = 0x9000 | (j1 << 13) | (j2 << 11) | ((off >> 1) & 0x7ff);
     o[0] = (u8)h1; o[1] = (u8)(h1 >> 8); o[2] = (u8)h2; o[3] = (u8)(h2 >> 8);
 }
+#ifdef NOVA_FHDPLAY
+/* MP4 muxer 0xd21f4c chooses LPCM vs AAC using the pro predicate; the PANA writer
+ * independently labels the movie. Leave the key-to-encoder lookup untouched.
+ * Both entry branches are aligned, journalled and restored on Camera menu. */
+#define FHD_AUDIO_SITE 0x002d7340u
+#define FHD_TAG_SITE   0x00d361d0u
+extern void fhd_audio_tramp(void), fhd_tag_tramp(void);
+int fhd_note_branch(u32 addr, const u8 *branch);
+int fhd_playback_set(int on)
+{
+    static const u8 audio_orig[] = { 0x9b, 0x28, 0x24, 0xd0 };
+    static const u8 tag_orig[] = { 0x30, 0xb4, 0x03, 0x24 };
+    u8 audio[4], tag[4];
+    if (p_recording()) return -1;
+    enc_bw(FHD_AUDIO_SITE, (u32)fhd_audio_tramp, audio);
+    enc_bw(FHD_TAG_SITE, (u32)fhd_tag_tramp, tag);
+    if (!same(FHD_AUDIO_SITE, fhd_playback_on ? audio : audio_orig, 4) ||
+        !same(FHD_TAG_SITE, fhd_playback_on ? tag : tag_orig, 4)) return -1;
+    if (on == fhd_playback_on) return 0;
+    if (on && (!fhd_note_branch(FHD_AUDIO_SITE, audio) || !fhd_note_branch(FHD_TAG_SITE, tag))) return -1;
+    p_code_patch(FHD_AUDIO_SITE, on ? audio : audio_orig, 4);
+    p_code_patch(FHD_TAG_SITE, on ? tag : tag_orig, 4);
+    fhd_playback_on = on;
+    return 0;
+}
+#endif
+
 int sscan_set(u32 hz_x100)                /* e.g. 5030 = 1/50.30 s; valid 2400..100000 within one frame */
 {
     u8 b[4];

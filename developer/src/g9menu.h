@@ -2,8 +2,9 @@
  * pages.c includes this header and splices the G9P_*_ITEMS rows into its pages; everything else lives in g9menu.c.
  * Settings are cfg.g9_* (feat.h), saved as NOVA.CFG keys g9_* (G9P_CFG_ITEMS in feat.h).
  *
- * Install policy (as for grain): nothing is patched at start-up unless "Apply at start-up" (g9_boot) is on; a feature is
- * installed when its row is changed in the menu.  Remove = exact restore (each module's g9x_remove). */
+ * Install policy (as for grain): Auto ISO and Night mode are patched at start-up unless "Apply at start-up" (g9_boot) is on;
+ * a feature is installed when its row is changed in the menu.  NOVA Fn assignments are always restored at start-up (they
+ * only swap the Fn table's RAM working copy; the camera's saved Fn settings stay untouched).  Remove = exact restore. */
 #pragma once
 #include "menu.h"
 
@@ -14,7 +15,8 @@
 #define G9P_FN_CODE_B 0x64
 #define G9P_FN_OPEN_NOVA 0x7f0           /* slim: NOVA Fn function "Open NOVA" (handled in g9menu.c, never passed to g9_fn_run) */
 #define G9P_FN_NEXT_PROFILE 0x7f1        /* NOVA Fn function "Profile: next" (flags NOVA's task, like Open NOVA) */
-#define G9P_FN_N 29                      /* entries of the NOVA Fn function list (0 None .. 28 Profile: next) */
+#define G9P_FN_BACK_PROFILE 0x7f2        /* NOVA Fn function "Profile: Back" (loads the previous saved profile) */
+#define G9P_FN_N 30                      /* entries of the NOVA Fn function list (0 None .. 29 Profile: Back) */
 void nova_request_open(void);           /* fw.c: open NOVA's menu from any task (only flags NOVA's task) */
 int  g9p_fn_code(int code);              /* UI task (native.c nv_fn_filter): 1 = handled */
 int  g9p_fn_id(int idx);                 /* function-list index -> g9 Fn id (G9FN_*, 0x41..0x45 rating), 0 = none */

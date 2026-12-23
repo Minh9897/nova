@@ -31,6 +31,15 @@ static const og_w GC[] = {
     { 0x0036bc7a, 2, {0x4a,0x28}, {0x28,0x28} },   /* movie aspect 0x100 for qid 0x28 */
     { 0x000fa7fa, 2, {0x02,0x20}, {0x00,0x20} },   /* capture window: 16:9 request -> 4:3 index */
     { 0x002d734a, 2, {0x11,0x28}, {0x09,0x28} },   /* "pro" range 0x89..0x92: key 0x94 -> AAC */
+    { 0x000f98c8, 2, {0x0d,0xd0}, {0x00,0xbf} },   /* movie 4:3 request: don't take the 16:9 (sl==0xb) height branch */
+};
+/* Movie live view checks the camera id BEFORE the aspect/height selection at 0xf98c4.
+ * The stock BL + CBZ treats ids 0xa, 0xb and 0xd as 16:9, returning 4128x2322 for our 0xd.
+ * Keep the shortcut for 0xa/0xb only: unsigned (id - 10) > 1 goes to the descriptor check.
+ * Change just this caller, not the shared firmware predicate used for zoom and other modes. */
+static const og_w FH_MOVIE[] = {
+    { 0x000f97b0, 4, {0x87,0xf1,0xe6,0xfc}, {0x0a,0x38,0x01,0x28} }, /* subs r0,#10; cmp r0,#1 */
+    { 0x000f97b4, 2, {0x10,0xb1}, {0x02,0xd8} },                     /* bhi 0xf97bc */
 };
 static const og_w G23[] = {                         /* 23.976: key 0x94 -> engine mode 46 (entry 26) */
     { 0x01037c44, 4, {41,0,0,0}, {46,0,0,0} },
@@ -44,7 +53,12 @@ static const u8 FH_ORIG[6][4] = { {0x40,0xf2,0xa1,0x10}, {0x40,0xf6,0x55,0x40}, 
 #define NA(a) (sizeof (a) / sizeof (a)[0])
 
 volatile u32 og24_allow = 6;
-volatile u32 og_fh_start = 0x23, og_fh_end = 0xde3, og_fh_n = 0xdce, og_win_w = 4128, og_win_h = 3096;
+volatile u32 og_fh_start = 0x23, og_fh_end = 0xde3, og_fh_n = 0xdce;
+#ifdef NOVA_OG4320
+volatile u32 og_win_w = 4320, og_win_h = 3240;  /* experimental: 336 Mpx/s at 24p */
+#else
+volatile u32 og_win_w = 4128, og_win_h = 3096;
+#endif
 int og_uv;
 static int applied, kind;
 
@@ -68,6 +82,7 @@ static void fh_write(void)                          /* write the six movw from t
 }
 static void restore_all(void)
 {
+    if (kind >= 6) for (u32 i = NA(FH_MOVIE); i-- > 0;) og_put(FH_MOVIE[i].addr, FH_MOVIE[i].orig, FH_MOVIE[i].n);
     for (u32 i = 0; i < NA(GC); i++) og_put(GC[i].addr, GC[i].orig, GC[i].n);
     for (u32 i = 0; i < NA(G23); i++) og_put(G23[i].addr, G23[i].orig, G23[i].n);
     for (u32 i = 0; i < 6; i++) og_put(FH_ADDR[i], FH_ORIG[i], 4);
@@ -96,6 +111,7 @@ int og_set(int mode)
     u32 k = og24_allow;
     if (k < 4 || k > 7) return -10;
     if (k >= 6 && !fh_ok()) return -11;
+    if (k >= 6) for (u32 i = 0; i < NA(FH_MOVIE); i++) if (!og_match(FH_MOVIE[i].addr, FH_MOVIE[i].orig, FH_MOVIE[i].n)) return -1;
     for (u32 i = 0; i < NA(GC); i++) if (!og_match(GC[i].addr, GC[i].orig, GC[i].n)) return -1;
     for (u32 i = 0; i < NA(G23); i++) if (!og_match(G23[i].addr, G23[i].orig, G23[i].n)) return -1;
     for (u32 i = 0; i < 6; i++) if (!og_match(FH_ADDR[i], FH_ORIG[i], 4)) return -1;
@@ -105,7 +121,10 @@ int og_set(int mode)
     if (r < 0) return r == -9 ? -9 : -1;
     if (k == 5 || k == 7) for (u32 i = 0; i < NA(G23); i++) og_put(G23[i].addr, G23[i].val, G23[i].n);
     for (u32 i = 0; i < NA(GC); i++) og_put(GC[i].addr, GC[i].val, GC[i].n);
-    if (k >= 6) fh_write();
+    if (k >= 6) {
+        fh_write();
+        for (u32 i = 0; i < NA(FH_MOVIE); i++) og_put(FH_MOVIE[i].addr, FH_MOVIE[i].val, FH_MOVIE[i].n);
+    }
     applied = 1; kind = (int)k;
     return 0;
 }

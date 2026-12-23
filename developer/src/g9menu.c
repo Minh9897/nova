@@ -16,10 +16,11 @@ int  g9_night_init(void) { return 0; } int g9_night_apply(const g9_night_cfg *c)
 int  g9_night_active(void) { return 0; }
 int  g9_afscope_init(void) { return 0; } int g9_afscope_apply(const g9_afscope_cfg *c) { (void)c; return 0; } void g9_afscope_remove(void) {}
 int  g9_fnx_init(void) { return 0; } int g9_fnx_apply(const g9_fnx_cfg *c) { (void)c; return 0; } void g9_fnx_remove(void) {} int g9_fnx_oplock(void) { return 0; }
-int  g9_fn_run(int id, int p) { (void)id; (void)p; return 1; } void g9_fn_set_hold_id(int id) { (void)id; } volatile u32 g9_fn_hold_mask;
+int  g9_fn_run(int id, int p) { (void)id; (void)p; return 1; } void g9_fn_set_hold_id(int id) { (void)id; } int g9_fnx_ui_refresh(void) { return 0; } volatile u32 g9_fn_hold_mask;
 int  g9cs_init(void) { return 0; } int g9cs_save(int s, int w) { (void)s; (void)w; return 762; } int g9cs_check(int s) { (void)s; return 0; }
 int  g9cs_delete(int s) { (void)s; return 0; }
 void nova_request_open(void) {}
+void g9_meta_tick(u32 now, int open) { (void)now; (void)open; }
 #endif
 
 /* ------------------------------------------------------------------ value lists */
@@ -37,7 +38,7 @@ static const char *const FN_FUNC[] = {"None", "AF point scope", "Night mode",
     "WB: AWB", "WB: Daylight", "WB: Cloudy", "WB: Shade", "WB: Incandescent", "WB: Flash", "WB: White set 1", "WB: White set 2", "WB: White set 3", "WB: White set 4", "WB: Colour temp.",
     "Style: Standard", "Style: Vivid", "Style: Natural", "Style: Monochrome", "Style: L.Monochrome", "Style: Scenery", "Style: Portrait", "Style: Custom", "Style: Cinelike D", "Style: Cinelike V",
     "Video record", "Rec / playback switch", "Operation lock",
-    "Open NOVA", "Profile: next"};                           /* slim: replaces the separate "Fn button for NOVA" (Interface); the Rating 1..5 entries (cut) are gone */
+    "Open NOVA", "Profile: next", "Profile: Back"};          /* slim: replaces the separate "Fn button for NOVA" (Interface); the Rating 1..5 entries (cut) are gone */
 #define FN_N N(FN_FUNC)
 int g9p_fn_id(int i)
 {
@@ -46,13 +47,13 @@ int g9p_fn_id(int i)
     if (i <= 13) return G9FN_WB_AWB + (i - 3);
     if (i <= 23) return G9FN_PS_STANDARD + (i - 14);
     if (i <= 26) return G9FN_VIDEO_REC + (i - 24);
-    return i == 27 ? G9P_FN_OPEN_NOVA : G9P_FN_NEXT_PROFILE;                                /* 27 / 28: handled here, not by g9_fn_run */
+    return i == 27 ? G9P_FN_OPEN_NOVA : i == 28 ? G9P_FN_NEXT_PROFILE : G9P_FN_BACK_PROFILE;   /* 27..29: handled here, not by g9_fn_run */
 }
 
 /* ------------------------------------------------------------------ state */
 static int ae_init = 1, night_init = 1, fn_init = 1;        /* 1 = not tried yet, 0 ok, <0 refused */
 static int ae_on, night_on, fn_on_any, booted;
-static volatile int profile_req;                            /* Fn "Profile: next" pressed in the UI task */
+static volatile int profile_req;                            /* Fn "Profile: next/Back" pressed in the UI task: +1 / -1 */
 char g9p_status_text[64];   /* last G9 action result (read by emu.py) */
 #define status g9p_status_text
 static void st(const char *a, const char *b) { status[0] = 0; s_cat(status, a); if (b) s_cat(status, b); }
@@ -121,7 +122,10 @@ static void slot_release(int k)
 }
 static int slot_take(int k, int slot)
 {
-    if (fn_slot[k] == slot) return 0;
+    if (fn_slot[k] == slot) {                                /* still ours? re-assert if the firmware reloaded the table */
+        if (slot >= 0 && p_peek8(FN_MIRROR + (u32)slot) != FN_CODE[k]) p_poke8(FN_MIRROR + (u32)slot, FN_CODE[k]);
+        return 0;
+    }
     slot_release(k);
     if (slot < 0) return 0;
     if (slot > 8 || slot == fn_slot[k ^ 1]) return G9P_ERR_ARG;                                /* the other assignment */
@@ -139,6 +143,7 @@ int g9p_fn_code(int code)                                    /* UI task */
     if (!id) return 1;
     if (id == G9P_FN_OPEN_NOVA) { nova_request_open(); r = 1; }                                    /* only flags NOVA's task (UI task context) */
     else if (id == G9P_FN_NEXT_PROFILE) { profile_req = 1; r = 1; }                                /* file I/O runs in NOVA's task */
+    else if (id == G9P_FN_BACK_PROFILE) { profile_req = -1; r = 1; }
     else r = g9_fn_run(id, 1);
     fn_last_id = id; fn_last_r = r; fn_seq++;
     return 1;
@@ -166,9 +171,10 @@ static int fn_apply(void)
     fn_on_any = fn_slot[0] >= 0 || fn_slot[1] >= 0;
     if (fn_extra_set(fn_on_any ? g9p_fn_code : 0) < 0) { slot_release(0); slot_release(1); fn_on_any = 0; st("NOVA Fn: Fn hook site differs", 0); return -1; }
     if (!fn_on_any) { g9_fnx_remove(); g9_afscope_remove(); }
+    g9_fnx_ui_refresh();                                    /* Touch Fn buttons read the table when the shooting UI is built */
     if (r == G9P_ERR_ARG) st("NOVA Fn: that button is already used by NOVA", 0);
     else if (r < 0) st("NOVA Fn: that button holds no camera function", 0);
-    else st(fn_on_any ? "NOVA Fn active (until power-off; camera Fn settings unchanged)" : "NOVA Fn: no button assigned", 0);
+    else st(fn_on_any ? "NOVA Fn active (camera Fn settings unchanged)" : "NOVA Fn: no button assigned", 0);
     return r;
 }
 static void fn_changed(item *it) { (void)it; fn_apply(); menu_toast(status, 1800); }
@@ -197,8 +203,8 @@ static void fn_panel(const page *p, int sel, int x, int y, int w, int h)
         g_text(&F_SMALL, x + 120, yy + 27, k ? "NOVA Fn B" : "NOVA Fn A", T.dim);
     }
     g_text(&F_SMALL, x + 16, y + 190, "Camera Fn settings stay as", T.dim);
-    g_text(&F_SMALL, x + 16, y + 209, "they are; the button is back", T.dim);
-    g_text(&F_SMALL, x + 16, y + 228, "at power-off or when Off.", T.dim);
+    g_text(&F_SMALL, x + 16, y + 209, "they are; the assignment", T.dim);
+    g_text(&F_SMALL, x + 16, y + 228, "returns at every start.", T.dim);
 }
 
 /* ------------------------------------------------------------------ sub-pages */
@@ -232,7 +238,7 @@ static item it_fn[] = {
  {"NOVA Fn B: button", IT_CHOICE, FL_EXP, IC_TOUCH_APP, &cfg.g9_fnb_btn, FN_BTN, N(FN_BTN), 0,0,0,0, fn_changed, 0, "A second button with its own function", 0},
  {"NOVA Fn B: function", IT_CHOICE, FL_EXP, IC_APPS, &cfg.g9_fnb_fn, FN_FUNC, FN_N, 0,0,0,0, fn_changed, 0, "What that button does. Open NOVA = the NOVA menu (S9 style: its NOVA tab)", 0},
  {"State", IT_INFO, FL_LIVE, IC_INFO, 0, 0,0, 0,0,0,0, 0, 0, "Assignments are kept in NOVA.CFG; nothing is written to camera settings", inf_fnstate},
- {"Apply at start-up", IT_TOGGLE, FL_EXP, IC_BOLT, &cfg.g9_boot, 0,0, 0,0,0,0, 0, 0, "Off (default): the functions of this page are installed only when you change one of their rows. On: at every start", 0},
+ {"Apply at start-up", IT_TOGGLE, FL_EXP, IC_BOLT, &cfg.g9_boot, 0,0, 0,0,0,0, 0, 0, "Auto ISO and Night mode: Off (default) installs them only when a row changes; On also at every start. NOVA Fn assignments always return at start", 0},
  {"Operation lock", IT_HEADER, 0, -1, 0,0,0,0,0,0,0,0,0,0,0},
  {"Lock cursor keys", IT_TOGGLE, 0, IC_LOCK, &cfg.g9_lock_cursor, 0,0, 0,0,0,0, fn_changed, 0, "What the Operation lock function blocks; press the same Fn again to unlock", 0},
  {"Lock dials", IT_TOGGLE, 0, IC_LOCK, &cfg.g9_lock_dial, 0,0, 0,0,0,0, fn_changed, 0, "Both dials and the dial press", 0},
@@ -288,12 +294,22 @@ void g9p_defaults(void)
 void g9p_apply_all(void) { ae_apply(); night_apply(); fn_apply(); }
 void g9p_tick(u32 now, int menu_open)
 {
-    static u32 slow;
-    if (!booted) { booted = 1; if (cfg.g9_boot) { ae_apply(); night_apply(); fn_apply(); } }
+    static u32 slow, boot_t; static int boot_retry, was_open;
+    if (!booted) {
+        booted = 1; boot_t = now ? now : 1;
+        if (cfg.g9_boot) { ae_apply(); night_apply(); }
+        fn_apply();                                          /* NOVA Fn assignments always return at start */
+    }
+    if (was_open && !menu_open && fn_on_any) g9_fnx_ui_refresh();   /* camera updates the Touch Fn strip on a full repaint: retry after the menu closes */
+    was_open = menu_open;
+    if (!menu_open && boot_retry < 4 && ((*FN_FN_V[0] && *FN_BTN_V[0]) || (*FN_FN_V[1] && *FN_BTN_V[1]))) {
+        static const u32 DLY[4] = { 1200, 3000, 6000, 10000 };
+        if (now - boot_t >= DLY[boot_retry]) { boot_retry++; fn_apply(); }
+    }
     if (now - slow >= 150) { slow = now; if (night_on) g9_night_poll(); }
     if (profile_req) {
-        profile_req = 0;
-        int r = feat_profile_next();
+        int dir = profile_req; profile_req = 0;
+        int r = dir > 0 ? feat_profile_next() : feat_profile_prev();
         if (r > 0) { char b[24]; b[0] = 0; char *p = s_cat(b, "Profile "); p += fmt_int(p, r); feat_note(b, 1800); }
         else if (r == PROF_E_REC) feat_note("Profile: not while recording", 1800);
         else if (r == PROF_E_NONE) feat_note("No saved profiles", 1800);

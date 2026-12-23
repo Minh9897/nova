@@ -24,14 +24,19 @@ int spring_step(spring *s, int target, int dt, int hz100, int zeta100)
 {
     int w = 6434 * hz100 / 100;                             /* 2 pi hz, 1/1024 */
     long long w2 = (long long)w * w; int dmp = 2 * zeta100 * w / 100;   /* 1/2^20, 1/1024 */
+    long long x = s->x, v = s->v;
+    const long long VMAX = 0x40000000LL, XMAX = 0x7fff0000LL;   /* keep 16.16 state in 32 bits for long list jumps */
     while (dt > 0) {
         int h = dt > 8 ? 8 : dt, hk = h * 65536 / 1000;      /* step in seconds, 1/65536 */
-        long long a = ((w2 * (long long)(target - s->x)) >> 20) - (((long long)dmp * s->v) >> 10);
-        s->v += (int)((a * hk) >> 16);
-        s->x += (int)(((long long)s->v * hk) >> 16);
+        long long a = ((w2 * (target - x)) >> 20) - ((dmp * v) >> 10);
+        v += (a * hk) >> 16;
+        if (v > VMAX) v = VMAX; else if (v < -VMAX) v = -VMAX;
+        x += (v * hk) >> 16;
+        if (x > XMAX) x = XMAX; else if (x < -XMAX) x = -XMAX;
         dt -= 8;
     }
-    int d = target - s->x;
+    s->x = (int)x; s->v = (int)v;
+    long long d = (long long)target - s->x;
     if (d < 100 && d > -100 && s->v < 1300 && s->v > -1300) { s->x = target; s->v = 0; return 0; }
     return 1;
 }

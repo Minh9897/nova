@@ -36,6 +36,10 @@ if [ -z "$NOVA_GEN13" ] && [ -f "${GX80_ROOT:-..}/decrypted_v12/program.plaintex
   mv src/unhook_tab.inc.new src/unhook_tab.inc; fi
 FWDEF="-DNOVA_FW=$FW"; mkdir -p out out/test
 CF="--target=armv7a-none-eabi -mthumb -mcpu=cortex-a7 -mfloat-abi=soft -O3 -ffreestanding -fno-builtin -nostdlib -fno-unwind-tables -fno-asynchronous-unwind-tables -fno-pic -mno-unaligned-access -ffunction-sections -fdata-sections -I$SDK -Isrc -Wall -Wno-misleading-indentation -Wno-parentheses -Wno-unused-function $FWDEF"
+# OG4320=1: experimental wider 4:3 readout. Check the bottom of recorded frames for pipeline loss.
+if [ "${OG4320:-0}" = 1 ]; then CF="$CF -DNOVA_OG4320"; fi
+# Experimental hidden FHD: consumer audio and PANA quality tags, not the LPCM muxer.
+if [ "${FHDPLAY:-0}" = 1 ]; then CF="$CF -DNOVA_FHDPLAY"; fi
 # S9 (build 3): the S9-style menu (s9menu + natmenu, built -Os) is always in; theme2 keeps its full 120 KiB pool in FAR.
 # S9=0 builds without it (+ -DNOVA_NO_S9 no-op stubs), for comparison only.
 S9=${S9:-1}; LIST="fw gfx menu pages feat looks assets lut3d native theme2 opengate cube ui can filmdb pstyle hud disp ovl lutc grain g9grain monograin expo usbcam g9menu g9_ae g9_night g9_camset g9_afscope g9_fnx g9_rating g9_folder i18n"
@@ -45,7 +49,7 @@ TESTSYMS="menu_test_screen menu_test_sel menu_test_select menu_test_row_y s9_tes
 one() {   # $1 = flavour (release|test), $2 = output dir
   T=$(mktemp -d -p .); FX=""; LU=""
   if [ "$1" = test ]; then FX="-DNOVA_TEST"; for s in $TESTSYMS; do LU="$LU -u $s"; done; fi
-  for f in $LIST; do X=""; if [ "$S9" = 1 ]; then case $f in s9menu|natmenu) X="-Os";; esac; else case $f in fw|menu|pages|feat) X="-DNOVA_NO_S9";; esac; fi
+  for f in $LIST; do X=""; if [ "$S9" = 1 ]; then case $f in s9menu|natmenu|menu|ui|g9_rating|hud) X="-Os";; esac; else case $f in fw|menu|pages|feat) X="-DNOVA_NO_S9";; esac; fi
     [ -f src/$f.c ] && clang $CF $FX $X -c src/$f.c -o $T/$f.o & done; wait
   clang $CF $FX -c src/tramp.S -o $T/tramp.o
   ld.lld -T nova.ld --defsym=NOVA_BASE=$BASE --gc-sections $LU $T/*.o -o $T/nova.elf

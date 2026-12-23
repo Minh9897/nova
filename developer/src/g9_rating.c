@@ -3,6 +3,10 @@
  * every offset bounds-checked, little/big endian TIFF.
  */
 #include "g9_rating.h"
+#ifndef G9R_HOST
+#include "feat.h"
+extern int ui_lut_strength;
+#endif
 
 /* ------------------------------------------------------------------ small helpers */
 static u32 be16(const u8 *p) { return ((u32)p[0] << 8) | p[1]; }
@@ -202,6 +206,74 @@ static void xmp_build(u8 *dst, u32 total, int stars)
     for (i = 0; PK_TAIL[i]; i++) dst[p++] = (u8)PK_TAIL[i];
 }
 
+/* ------------------------------------------------------------------ NOVA preset metadata (custom XMP fields) */
+static const char MX_OPEN[] =
+    "<?xpacket begin='\xEF\xBB\xBF' id='W5M0MpCehiHzreSzNTczkc9d'?>\n"
+    "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" x:xmptk=\"NOVA\">\n"
+    " <rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n"
+    "  <rdf:Description rdf:about=\"\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\" xmlns:nova=\"https://github.com/Minh9897/nova/ns/1.0/\">\n";
+static const char MX_CLOSE[] =
+    "  </rdf:Description>\n"
+    " </rdf:RDF>\n"
+    "</x:xmpmeta>\n";
+static const char MX_TAIL[] = "<?xpacket end='w'?>";
+
+typedef struct { u8 *d; u32 p, cap; int ov; } xbuf;
+static void xb_ch(xbuf *b, char c) { if (b->p < b->cap) b->d[b->p++] = (u8)c; else b->ov = 1; }
+static void xb_s(xbuf *b, const char *s) { while (s && *s) xb_ch(b, *s++); }
+static void xb_u(xbuf *b, int v) { char t[12]; int n = 0; if (v < 0) { xb_ch(b, '-'); v = -v; } do { t[n++] = (char)('0' + v % 10); v /= 10; } while (v); while (n) xb_ch(b, t[--n]); }
+static void xb_e(xbuf *b, const char *s)
+{
+    for (; s && *s; s++) {
+        char c = *s;
+        if (c == '&') xb_s(b, "&amp;");
+        else if (c == '<') xb_s(b, "&lt;");
+        else if (c == '>') xb_s(b, "&gt;");
+        else if (c == '"') xb_s(b, "&quot;");
+        else if (c == '\'') xb_s(b, "&apos;");
+        else if ((u8)c >= 0x20) xb_ch(b, c);
+        else xb_ch(b, ' ');
+    }
+}
+static void xb_tag(xbuf *b, const char *name, const char *val)
+{
+    xb_s(b, "   <nova:"); xb_s(b, name); xb_ch(b, '>'); xb_e(b, val); xb_s(b, "</nova:"); xb_s(b, name); xb_s(b, ">\n");
+}
+static void xb_tag_i(xbuf *b, const char *name, int v)
+{
+    xb_s(b, "   <nova:"); xb_s(b, name); xb_ch(b, '>'); xb_u(b, v); xb_s(b, "</nova:"); xb_s(b, name); xb_s(b, ">\n");
+}
+/* Build a complete APP1 XMP segment (marker + length + identifier + padded packet) into dst[0..total). */
+static int meta_build(u8 *dst, u32 total, const g9_meta *m, int stars)
+{
+    xbuf b; u32 i, pad, L = total - 2, tail = slen(MX_TAIL), start = 4 + XMP_NS_LEN;
+    if (total < start + tail + slen(MX_OPEN) + slen(MX_CLOSE) + 200) return 0;
+    dst[0] = 0xFF; dst[1] = 0xE1; dst[2] = (u8)(L >> 8); dst[3] = (u8)L;
+    for (i = 0; i < XMP_NS_LEN; i++) dst[4 + i] = (u8)XMP_NS[i];             /* includes NUL */
+    b.d = dst; b.p = start; b.cap = total - tail; b.ov = 0;
+    xb_s(&b, MX_OPEN);
+    xb_s(&b, "   <xmp:Rating>"); xb_u(&b, stars); xb_s(&b, "</xmp:Rating>\n");
+    xb_tag(&b, "Software", "NOVA");
+    xb_tag(&b, "Film", m->film);
+    xb_tag(&b, "FilmVariant", m->variant);
+    xb_tag_i(&b, "FilmStrength", m->strength);
+    xb_tag(&b, "LUT", m->lut);
+    xb_tag_i(&b, "LUTOpacity", m->opacity);
+    xb_tag(&b, "LUTBase", m->base);
+    xb_tag(&b, "Grain", m->grain);
+    xb_tag(&b, "Tone", m->tone_on ? "On" : "Off");
+    xb_tag(&b, "ColourMixer", m->mixer_on ? "On" : "Off");
+    xb_tag(&b, "FilmActive", m->film_on ? "On" : "Off");
+    xb_tag(&b, "LUTActive", m->lut_on ? "On" : "Off");
+    xb_s(&b, MX_CLOSE);
+    if (b.ov || b.p > total - tail) return 0;
+    pad = total - tail - b.p;
+    for (i = 0; i < pad; i++) xb_ch(&b, (i % 99 == 98 || i + 1 == pad) ? '\n' : ' ');
+    if (b.ov || b.p != total - tail) return 0;
+    for (i = 0; i < tail; i++) dst[b.p++] = (u8)MX_TAIL[i];
+    return b.p == total;
+}
+
 int g9_rating_set(const char *path, int stars, u8 *work, u32 worklen)
 {
     jinfo ji; int n, r, v, d;
@@ -243,6 +315,44 @@ int g9_rating_set(const char *path, int stars, u8 *work, u32 worklen)
     /* final verification by an independent re-parse */
     r = g9_rating_get(path, work, worklen);
     return r == stars ? 0 : G9R_E_VERIFY;
+}
+
+int g9_meta_set(const char *path, const g9_meta *m, u8 *work, u32 worklen)
+{
+    jinfo ji; int n, r, v, stars = 0;
+    u32 tiff, ext, split, total, i;
+    u8 two[2];
+    if (!path || !m || !work || worklen < G9R_WORK_MIN) return G9R_E_ARG;
+    n = read_head(path, work, worklen); if (n < 0) return n;
+    r = jpeg_scan(work, (u32)n, &ji); if (r) return r;
+    if (ji.xmp) {                                   /* existing XMP: only our own packet (rating/NOVA) is rewritten */
+        if (findstr(work + ji.xmp, ji.xmp_end - ji.xmp, "x:xmptk=\"NOVA\"") < 0) return G9R_E_NOSLOT;
+        stars = xmp_digit(work + ji.xmp, ji.xmp_end - ji.xmp, &v) >= 0 ? v : 0;
+        total = ji.xmp_end - ji.xmp;
+        if (!meta_build(work + ji.xmp, total, m, stars)) return G9R_E_NOSLOT;
+        if (patch_at(path, ji.xmp, work + ji.xmp, total)) return G9R_E_IO;
+    } else {                                        /* no XMP: turn the unused Exif APP1 fill into an XMP APP1 segment */
+        if (!ji.exif) return G9R_E_FORMAT;
+        tiff = ji.exif + 10;
+        r = tiff_extent(work + tiff, ji.exif_end - tiff, &ext); if (r) return r;
+        split = (tiff + ext + 15) & ~15u;
+        if (split < tiff + ext || split + 2 > ji.exif_end) return G9R_E_NOSLOT;
+        if (split - ji.exif - 2 < 8) return G9R_E_NOSLOT;
+        for (i = tiff + ext; i < ji.exif_end; i++)
+            if (work[i] != 0xFF && !(i == ji.exif_end - 1 && work[i] == 0xD8)) return G9R_E_NOSLOT;
+        total = ji.exif_end - split;
+        if (!meta_build(work + split, total, m, 0)) return G9R_E_NOSLOT;
+        if (patch_at(path, split, work + split, total)) return G9R_E_IO;
+        n = read_head(path, work, worklen); if (n < 0 || (u32)n < ji.exif_end) return G9R_E_VERIFY;
+        if (work[split] != 0xFF || work[split + 1] != 0xE1 || !memeq(work + split + 4, XMP_NS, XMP_NS_LEN)) return G9R_E_VERIFY;
+        if (be16(work + split + 2) != total - 2) return G9R_E_VERIFY;
+        two[0] = (u8)((split - ji.exif - 2) >> 8); two[1] = (u8)(split - ji.exif - 2);
+        if (patch_at(path, ji.exif + 2, two, 2)) return G9R_E_IO;
+    }
+    n = read_head(path, work, worklen); if (n < 0) return G9R_E_VERIFY;
+    r = jpeg_scan(work, (u32)n, &ji); if (r) return G9R_E_VERIFY;
+    if (!ji.xmp || findstr(work + ji.xmp, ji.xmp_end - ji.xmp, "nova:Film") < 0) return G9R_E_VERIFY;
+    return 0;
 }
 
 int g9_rating_sidecar(const char *rawpath, int stars)
@@ -361,9 +471,9 @@ void g9r_io_close(void) { if (g_open) { FS_CLOSE(g_fobj); g_open = 0; } }
  * Recording-mode dump: {490, 183} = P1830490 (CERTAIN value; meaning "last numbered file" LIKELY).
  * Folder suffix "_PANA" @0x00052f20 (%.5s) and prefix @0x00052f28 (%.1s -> 'P'), EEPROM mirror 0x49000+0x9f20/0x9f28. */
 u32 g9r_last_shot_id(void) { return p_peek32(0x03e213e0u); }
-int g9r_current_path(char *dst, u32 cap)
+int g9r_path_for_id(char *dst, u32 cap, u32 id, const char *ext)
 {
-    char suf[6]; u32 id = g9r_last_shot_id(), i; int file = (int)(id & 0xFFFF), folder = (int)(id >> 16);
+    char suf[6]; u32 i; int file = (int)(id & 0xFFFF), folder = (int)(id >> 16);
     for (i = 0; i < 5; i++) {
         u8 c = p_peek8(0x00052f20u + i);
         if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_')) return -1;
@@ -371,9 +481,80 @@ int g9r_current_path(char *dst, u32 cap)
     }
     suf[5] = 0;
     if (p_peek8(0x00052f28u) != 'P') return -1;                            /* builder assumes the 'P' prefix */
-    if (g9_rating_dcf_path(dst, cap, folder, suf, file, "JPG") < 0) return -1;
+    return g9_rating_dcf_path(dst, cap, folder, suf, file, ext);
+}
+int g9r_current_path(char *dst, u32 cap)
+{
+    if (g9r_path_for_id(dst, cap, g9r_last_shot_id(), "JPG") < 0) return -1;
     if (p_fopen(dst) != 0) return -1;                                      /* RAW-only shot: no JPEG to rate */
     p_fclose();
     return 0;
+}
+
+/* Automatic preset metadata: poll the last-shot id, queue new JPEGs with a snapshot of the settings, and write
+ * the XMP after the camera has stayed idle for G9M_SETTLE_MS. One queue entry is written per NOVA task tick. */
+#define G9M_Q 8
+#define G9M_SETTLE_MS 4000u
+typedef struct { u32 id; g9_meta m; u8 active; } mq_ent;
+static mq_ent mq[G9M_Q]; static int mq_n;
+static u32 m_seen, m_changed; static int m_inited;
+static void m_cp(char *d, const char *s)
+{
+    u32 i = 0;
+    if (s) while (i < G9M_NAME - 1 && s[i]) { d[i] = s[i]; i++; }
+    d[i] = 0;
+}
+static int m_snap(g9_meta *m)
+{
+    p_memset(m, 0, sizeof *m);
+    int f = cfg.look > 0 && cfg.look <= look_count() ? cfg.look : 0;
+    int l = cfg.lut > 0 && cfg.lut <= n_luts ? cfg.lut : 0;
+    int g = feat_grain_level();
+    static const char *const GL[] = {"Off", "Low", "Standard", "High"};
+    if (g < 0 || g > 3) g = 0;
+    m->film_on = f > 0;
+    m_cp(m->film, f ? look_get(f)->name : "Camera style");
+    m_cp(m->variant, f && feat_film_is_lut(f) ? (cfg.film_var > 0 ? feat_film_var_name(f, cfg.film_var) : "Canonical") : "");
+    m->strength = f ? cfg.look_strength : 0;
+    m->lut_on = l > 0;
+    if (l) { m_cp(m->lut, lut_name[l - 1]); m->opacity = ui_lut_strength; m_cp(m->base, feat_lut_is_card(l - 1) ? (feat_lut_base(l - 1) ? "V-Log L" : "Camera style") : "Rec.709"); }
+    else { m_cp(m->lut, "Off"); m->opacity = 0; m_cp(m->base, "None"); }
+    m_cp(m->grain, GL[g]);
+    m->tone_on = (u8)tone_active();
+    m->mixer_on = (u8)mixer_active();
+    return f > 0 || l > 0 || m->tone_on || m->mixer_on || g > 0;
+}
+static void m_push(u32 id, const g9_meta *m, int active)
+{
+    int i;
+    if ((id >> 16) < 100 || (id >> 16) > 999 || (id & 0xFFFF) == 0) return;
+    if (mq_n >= G9M_Q) { for (i = 0; i + 1 < G9M_Q; i++) p_memcpy(&mq[i], &mq[i + 1], sizeof mq[i]); mq_n--; }
+    mq[mq_n].id = id; p_memcpy(&mq[mq_n].m, m, sizeof *m); mq[mq_n].active = (u8)active; mq_n++;
+}
+void g9_meta_tick(u32 now, int menu_open)
+{
+    if (!m_inited) { m_seen = g9r_last_shot_id(); m_changed = now; m_inited = 1; return; }
+    u32 id = g9r_last_shot_id();
+    if (id != m_seen) {
+        g9_meta m; int active = m_snap(&m);
+        u32 oldf = m_seen & 0xFFFF, newf = id & 0xFFFF;
+        if ((id >> 16) == (m_seen >> 16) && newf > oldf && newf - oldf <= G9M_Q) {
+            u32 q;
+            for (q = oldf + 1; q <= newf; q++) m_push((id & 0xFFFF0000u) | q, &m, active);
+        } else m_push(id, &m, active);
+        m_seen = id; m_changed = now;
+    }
+    if (mq_n <= 0 || menu_open || p_recording() || !p_plain_shooting()) return;
+    if ((u32)(now - m_changed) < G9M_SETTLE_MS) return;
+    if (mq[0].active) {
+        extern int nova_fs_ok(void);
+        char path[128]; u32 wl; u8 *work;
+        if (!nova_fs_ok()) return;
+        if (g9r_path_for_id(path, sizeof path, mq[0].id, "JPG") >= 0 && p_fopen(path) == 0) {
+            p_fclose(); work = (u8 *)p_scratch(&wl);
+            if (work && wl >= G9R_WORK_MIN) (void)g9_meta_set(path, &mq[0].m, work, wl);
+        }
+    }
+    { int i; for (i = 0; i + 1 < mq_n; i++) p_memcpy(&mq[i], &mq[i + 1], sizeof mq[i]); mq_n--; }
 }
 #endif

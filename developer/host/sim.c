@@ -38,7 +38,7 @@ static simfile *sim_file(const char *p) { for (int i = 0; i < sim_nfiles; i++) i
 static simfile *sim_file_new(const char *p) { simfile *f = sim_file(p); if (f) return f; if (sim_nfiles >= SIM_FILES) return 0; f = &simfiles[sim_nfiles++]; strncpy(f->name, p, sizeof f->name - 1); f->name[sizeof f->name - 1] = 0; f->len = 0; return f; }
 int p_file_read(const char *p, void *d, u32 m) { simfile *f = sim_file(p); if (!f) return -1; int n = f->len < (int)m ? f->len : (int)m; if (n > 0) memcpy(d, f->data, (size_t)n); return f->len; }
 static FILE *strm;
-int p_fopen(const char *p) { memf = 0; if (strstr(p, "NOVALUTS")) { strm = fopen("out/NOVALUTS.BIN", "rb"); return strm ? 0 : -1; } if (strstr(p, "NOVALANG")) { strm = fopen(getenv("NOVALANG") ? getenv("NOVALANG") : "out/NOVALANG.BIN", "rb"); return strm ? 0 : -1; } simfile *f = sim_file(p); if (f) { strm = 0; memf = f; mempos = 0; return 0; } return -1; }
+int p_fopen(const char *p) { memf = 0; if (strstr(p, "NOVALUTS")) { strm = fopen(getenv("NOVALUTS") ? getenv("NOVALUTS") : "out/NOVALUTS.BIN", "rb"); return strm ? 0 : -1; } if (strstr(p, "NOVALANG")) { strm = fopen(getenv("NOVALANG") ? getenv("NOVALANG") : "out/NOVALANG.BIN", "rb"); return strm ? 0 : -1; } simfile *f = sim_file(p); if (f) { strm = 0; memf = f; mempos = 0; return 0; } return -1; }
 int p_fread(void *d, u32 n) { if (memf) { int left = memf->len - mempos; if (left <= 0) return 0; int k = (int)n < left ? (int)n : left; memcpy(d, memf->data + mempos, (size_t)k); mempos += k; return k; } return strm ? (int)fread(d, 1, n, strm) : -1; }
 void p_fclose(void) { if (memf) { memf = 0; mempos = 0; return; } if (strm) fclose(strm); strm = 0; }
 int p_fseek(u32 off) { if (memf) { if ((int)off > memf->len) return -1; mempos = (int)off; return 0; } return strm && !fseek(strm, (long)off, SEEK_SET) ? 0 : -1; }
@@ -81,7 +81,7 @@ int mg_lmonod_install(void) { return 0; } void mg_lmonod_remove(void) {} void mg
 static int c24s; int c24_set(int m) { c24s = m; return 0; } int c24_state_get(void) { return c24s; } void c24_poll(void) {} int c24_reason_get(void) { return 0; }
 int c24_fix_poll(void) { return 0; } char c24_fixed[40], c24_fix_path[40]; int c24_full; int c24_fw_raw(int on, int e) { (void)on; (void)e; return 0; } int c24_fix_extra;
 int nova_fs_ok(void) { return 1; } volatile u32 nova_card_events;
-int g9cs_file_crc(int s) { (void)s; return 0; } int g9cs_current_crc(int w, u32 *c) { (void)w; if (c) *c = 0; return -1; } int g9cs_restore(int s, int w) { (void)s; (void)w; return 0; }
+int g9cs_file_crc(int s, u32 *p) { (void)s; if (p) *p = 0; return 0; } int g9cs_current_crc(int w, u32 *c) { (void)w; if (c) *c = 0; return -1; } int g9cs_restore(int s, int w) { (void)s; (void)w; return 0; }
 int sscan_set(u32 hz) { (void)hz; return 0; } void sscan_off(void) {} void sscan_poll(void) {} void ecm_set(int a, int b) { (void)a; (void)b; } void ecm_poll(void) {}
 static int ucs; int ucam_init(void) { return 0; } int ucam_start_mjpeg(int a, u32 b) { (void)a; (void)b; ucs = 1; return 0; } int ucam_stop(void) { ucs = 0; return 0; }
 int ucam_state(void) { return ucs; } u32 ucam_frames(void) { return ucs ? 1234 : 0; } int ucam_last_err(void) { return 0; } void ucam_poll(void) {} int ucam_hud_on, ucam_ui_on;
@@ -191,11 +191,12 @@ int main(int argc, char **argv)
         if (t[0] == 'A' && t[1]) { int s = atoi(t + 1); printf("profile save %d result %d\n", s, feat_profile_save(s)); continue; }
         if (t[0] == 'B' && t[1]) { int s = atoi(t + 1); printf("profile load %d result %d\n", s, feat_profile_load(s)); continue; }
         if (t[0] == 'C' && t[1]) { int s = atoi(t + 1); printf("profile delete %d result %d\n", s, feat_profile_delete(s)); continue; }
-        if (t[0] == 'F' && !t[1]) { printf("profile next result %d\n", feat_profile_next()); continue; }
+        if (t[0] == 'F' && (!t[1] || !strcmp(t + 1, "b"))) { printf("profile %s result %d\n", t[1] ? "prev" : "next", t[1] ? feat_profile_prev() : feat_profile_next()); continue; }
+        if (t[0] == 'c' && !t[1]) { char b[80]; int k = feat_chip_text(b); printf("chip %d %s\n", k, b); continue; }
         if (t[0] == 'f' && t[1]) { feat_fav_film_toggle(atoi(t + 1)); continue; }
         if (t[0] == 'g' && t[1]) { feat_fav_lut_toggle(atoi(t + 1) - 1); continue; }
         if (t[0] == 'I' && !t[1]) {
-            printf("cfg profile=%d guides=%d safe=%d look=%d strength=%d theme=%d touch=%d lmonod=%d cinelike=%d\n", cfg.profile, cfg.guides, cfg.safe, cfg.look, cfg.look_strength, cfg.theme, menu_touch_on, cfg.lmonod, cfg.cinelike);
+            printf("cfg profile=%d guides=%d safe=%d look=%d strength=%d theme=%d touch=%d lmonod=%d cinelike=%d lut=%d\n", cfg.profile, cfg.guides, cfg.safe, cfg.look, cfg.look_strength, cfg.theme, menu_touch_on, cfg.lmonod, cfg.cinelike, cfg.lut);
             printf("favfilms=%d", feat_fav_film_count()); for (int i = 0; i < feat_fav_film_count(); i++) printf(" %d", feat_fav_film_at(i));
             printf(" favluts=%d", feat_fav_lut_count()); for (int i = 0; i < feat_fav_lut_count(); i++) printf(" %d", feat_fav_lut_at(i));
             printf("\n"); continue; }
@@ -207,6 +208,7 @@ int main(int argc, char **argv)
         if (t[0] == 'G') { int a, b2, c; if (sscanf(t + 1, "%d,%d,%d", &a, &b2, &c) == 3) nm_mock_set_state(a, b2, c); continue; }
         if (t[0] == 'W') { feat_save(); continue; }
         if (t[0] == 'Q') { for (int i = 0; i < 120 && (i < 2 || menu_animating()); i++) { now_ms += 33; menu_tick(now_ms); frame(); } continue; }
+        if (t[0] == 'a' && !t[1]) { printf("anim=%d\n", menu_animating()); continue; }
         if (t[0] == '%') { int n = atoi(t + 1); clock_t c0 = clock(); for (int i = 0; i < n; i++) { menu_tick(now_ms); frame(); } double ms = (double)(clock() - c0) * 1000.0 / CLOCKS_PER_SEC / n; printf("bench %s: %.3f ms/frame\n", t + 1, ms); continue; }
         if (t[0] == 'd') { int x0, y0, x1, y1, ms = 250; if (sscanf(t + 1, "%d,%d,%d,%d,%d", &x0, &y0, &x1, &y1, &ms) < 4) continue; int n = ms / 16 + 1;
             menu_touch(x0, y0, 1); for (int i = 1; i <= n; i++) { now_ms += 16; menu_touch(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 3); if (i % 2 == 0) { menu_tick(now_ms); frame(); } }

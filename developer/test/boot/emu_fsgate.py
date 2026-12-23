@@ -101,5 +101,8 @@ def _commit(): CJ.append(E.R(E.UC_ARM_REG_R1)); E.ret(0)               # job is 
 E.HOOKS[_cj] = _commit; E.mu.hook_add(E.UC_HOOK_CODE, E.code, begin=_cj, end=_cj)
 r0 = u32(dbg); call(SYM['feat_cs_boot'], stack=0x30060000); secs(2)
 check('G1: at NOVA start, settings that differ from the file are reloaded: restore queued %d, result %d, firmware commit job ran in the UI task with the %d-byte file image' % (u32(dbg) - r0, E.s32(u32(dbg + 8)), CJ[0] if CJ else 0), u32(dbg) == r0 + 1 and E.s32(u32(dbg + 8)) == 0 and CJ and CJ[0] == 762)
+# a file written before a power-off is stale: the camera persisted its own settings at power-off, so do not overwrite them
+r1 = u32(dbg); w32(0x41fe4, u32(0x41fe4) + 1); CJ.clear(); call(SYM['feat_cs_boot'], stack=0x30060000); secs(2)
+check('G1: a file saved before a power-off (power-off counter differs) is not reloaded over the camera\'s newer settings: restore queued %d, no commit job' % (u32(dbg) - r1), u32(dbg) == r1 and not CJ)
 print('%d passed, %d failed' % tuple(npass)); print('ALL PASS' if ok else 'SOME FAILED')
 sys.exit(0 if ok else 1)

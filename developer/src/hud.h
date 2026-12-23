@@ -114,6 +114,7 @@ void hud_tick(u32 now_ms);                /* NOVA task, every 10..30 ms: visibil
 int  hud_style(void);                     /* HUD_ST_* bits of the active shooting screen, 0 = not a plain shooting screen */
 int  hud_hidden_reason(void);             /* HUD_HIDE_*: why NOVA elements are hidden now (NONE = shown) */
 int  hud_layout(void);                    /* recompute rects for the current style; returns number placed */
+void hud_reflow(void);                    /* re-run hud_layout at the next hud_tick (e.g. after a menu changed a camera setting) */
 int  hud_native_boxes(int *xywh, int max);/* native element boxes of the current style (LCD coords): touch regions + table */
 int  hud_rect_free(int x, int y, int w, int h);   /* 1 = no native box overlaps */
 const hud_stats *hud_get_stats(void);

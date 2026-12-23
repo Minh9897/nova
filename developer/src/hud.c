@@ -37,6 +37,7 @@ static volatile u32 hook_busy;
 static int sync_on = 1;
 static hud_stats ST;
 static int cur_style = -1;
+static volatile u32 need_reflow;          /* a placed element met native pixels: let the task re-run hud_layout */
 static volatile u32 suspended;            /* hud_suspend: NOVA's task is gone / NOVA stays out of the way */
 static int gui_got;                       /* the GUI task holds hlock between hud_swap_begin and hud_swap_end */
 
@@ -136,7 +137,7 @@ static void compose_in(hud_elem *e, u32 fb, int b, u32 now)
     if (e->bw[b] && (!show || e->bx[b] != e->x || e->by[b] != e->y || e->bw[b] != e->w || e->bh[b] != e->h)) erase_in(e, fb, b);
     if (!show) return;
     int o = owner(e, fb, b, e->x, e->y, e->w, e->h);
-    if (o == OWN_NATIVE) { e->yield_until = now + 250; e->n_yield++; ST.yields++; e->bw[b] = 0; return; }
+    if (o == OWN_NATIVE) { if (e->slot != HUD_SLOT_FIXED) need_reflow = 1; e->yield_until = now + 250; e->n_yield++; ST.yields++; e->bw[b] = 0; return; }
     u32 k = e->pub & 1; const u32 *s = e->spr[k];
     u32 sq = e->seq;
     u32 any = 0, hs = rows_write(fb, e->x, e->y, e->w, 0, e->h, e->solid ? 0 : s, HASH0, &any, e->solid);
@@ -237,7 +238,7 @@ static void task_write(hud_elem *e, u32 now)
     if (e->bw[b] && e->bseq[b] == e->seq && e->bx[b] == e->x && e->by[b] == e->y) return;   /* already current */
     /* 2. ownership check (read-only, no lock: the hook never writes the displayed buffer) */
     int o = owner(e, fb, b, e->x, e->y, e->w, e->h);
-    if (o == OWN_NATIVE) { e->yield_until = now + 250; e->n_yield++; ST.yields++; return; }
+    if (o == OWN_NATIVE) { if (e->slot != HUD_SLOT_FIXED) need_reflow = 1; e->yield_until = now + 250; e->n_yield++; ST.yields++; return; }
     if (swaps != s0) return;
     /* 3. write in chunks; each chunk under the lock with IRQs off; abort if a swap happened */
     u32 k = e->pub & 1; const u32 *s = e->spr[k]; u32 sq = e->seq, hs = HASH0, any = 0;
@@ -340,6 +341,7 @@ int hud_native_boxes(int *xywh, int max)
 }
 static int overlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) { return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah; }
 static int nb[4 * 32], nbn;
+static signed char own_ok[2][HUD_MAX];              /* per layout: element's stored rect still holds our pixels in buffer b */
 static int free_at(hud_elem *self, int x, int y, int w, int h)
 {
     if (x < 0 || y < 0 || x + w > SCR_W || y + h > SCR_H) return 0;
@@ -347,11 +349,48 @@ static int free_at(hud_elem *self, int x, int y, int w, int h)
     for (int i = 0; i < n_elem; i++) if (&E[i] != self && E[i].placed && E[i].slot != HUD_SLOT_FIXED && overlap(x, y, w, h, E[i].x, E[i].y, E[i].w, E[i].h)) return 0;
     return 1;
 }
+/* The box table does not know every native drawing (the camera's Guide Line grid, AF frames, a note): a rect is only
+ * usable if both OSD buffers hold no firmware pixels there. Our own pixels (an element's stored rect that still matches
+ * its hash) are not native. Checked with the same DC_CLEAN_INV + hash rule as owner(), so a placed element will not
+ * immediately yield in the compositor. */
+static int rect_has_native(u32 fb, int b, int x, int y, int w, int h)
+{
+    if (!fb) return 0;
+    hud_elem *ov[HUD_MAX]; int nov = 0;
+    for (int j = 0; j < n_elem; j++) {
+        hud_elem *q = &E[j];
+        if (q->bw[b] && overlap(x, y, w, h, q->bx[b], q->by[b], q->bw[b], q->bh[b])) ov[nov++] = q;
+    }
+    for (int r = 0; r < h; r++) {
+        u32 *p = (u32 *)(fb + (u32)(y + r) * OSD_STRIDE + (u32)x * 4);
+        DC_CLEAN_INV(p, (u32)w * 4);
+        for (int i = 0; i < w; i++) {
+            if (!p[i]) continue;
+            int px = x + i, py = y + r, ours = 0;
+            for (int k = 0; k < nov; k++) {
+                hud_elem *q = ov[k];
+                if (px < q->bx[b] || px >= q->bx[b] + q->bw[b] || py < q->by[b] || py >= q->by[b] + q->bh[b]) continue;
+                int j = (int)(q - E);
+                if (own_ok[b][j] < 0) own_ok[b][j] = owner(q, fb, b, q->bx[b], q->by[b], q->bw[b], q->bh[b]) == OWN_OURS;
+                if (own_ok[b][j]) { ours = 1; break; }
+                return 1;                            /* inside a stored rect that no longer holds our pixels: native */
+            }
+            if (!ours) return 1;
+        }
+    }
+    return 0;
+}
+static int slot_free(hud_elem *self, int x, int y, int w, int h)
+{
+    return free_at(self, x, y, w, h) && !rect_has_native(OSD0, 0, x, y, w, h) && !rect_has_native(OSD1, 1, x, y, w, h);
+}
 int hud_rect_free(int x, int y, int w, int h) { nbn = hud_native_boxes(nb, 32); return free_at(0, x, y, w, h); }
+void hud_reflow(void) { cur_style = -1; }
 int hud_layout(void)
 {
     int st = hud_style(), placed = 0;
     nbn = hud_native_boxes(nb, 32);
+    for (int b = 0; b < 2; b++) for (int i = 0; i < n_elem; i++) own_ok[b][i] = -1;
     for (int i = 0; i < n_elem; i++) if (E[i].slot != HUD_SLOT_FIXED) E[i].placed = 0;
     for (int i = 0; i < n_elem; i++) {
         hud_elem *e = &E[i];
@@ -369,11 +408,16 @@ int hud_layout(void)
         e->placed = 0;
         if (fx >= 0) { e->x = fx; e->y = fy; e->placed = fx + e->w <= SCR_W && fy + e->h <= SCR_H; placed += e->placed; continue; }   /* margin strips: guard only */
         for (int k = 0; k < nc && !e->placed; k++)
-            if (free_at(e, c[k].x, c[k].y, e->w, e->h)) { e->x = c[k].x; e->y = c[k].y; e->placed = 1; }
+            if (slot_free(e, c[k].x, c[k].y, e->w, e->h)) { e->x = c[k].x; e->y = c[k].y; e->placed = 1; }
         for (int d = 8; d <= 160 && !e->placed && nc; d += 8) {          /* slide the first candidate vertically */
-            if (free_at(e, c[0].x, c[0].y + d, e->w, e->h)) { e->x = c[0].x; e->y = c[0].y + d; e->placed = 1; }
-            else if (free_at(e, c[0].x, c[0].y - d, e->w, e->h)) { e->x = c[0].x; e->y = c[0].y - d; e->placed = 1; }
+            if (slot_free(e, c[0].x, c[0].y + d, e->w, e->h)) { e->x = c[0].x; e->y = c[0].y + d; e->placed = 1; }
+            else if (slot_free(e, c[0].x, c[0].y - d, e->w, e->h)) { e->x = c[0].x; e->y = c[0].y - d; e->placed = 1; }
         }
+        for (int d = 16; d <= 176 && !e->placed && nc; d += 16) {        /* then horizontally (16 px = one 64-byte cache line): clear of vertical native lines (Guide Line grid) */
+            if (c[0].x + d + e->w <= SCR_W && slot_free(e, c[0].x + d, c[0].y, e->w, e->h)) { e->x = c[0].x + d; e->y = c[0].y; e->placed = 1; }
+            else if (c[0].x - d >= 0 && slot_free(e, c[0].x - d, c[0].y, e->w, e->h)) { e->x = c[0].x - d; e->y = c[0].y; e->placed = 1; }
+        }
+        if (e->placed) e->yield_until = 0;                               /* a clear place is usable at once, even after a yield */
         placed += e->placed;
     }
     return placed;
@@ -442,8 +486,15 @@ void hud_recheck(void)
 void hud_tick(u32 now)
 {
     if (!installed) return;
+    static u32 retry_at; static int retry;
     int st = hud_style();
-    if (st != cur_style) { cur_style = st; hud_layout(); }
+    int due = retry && (int)(now - retry_at) >= 0;
+    if (need_reflow || st != cur_style || due) {
+        need_reflow = 0; cur_style = st; hud_layout();
+        retry = 0;
+        for (int i = 0; i < n_elem; i++)
+            if (E[i].want && E[i].slot != HUD_SLOT_FIXED && !E[i].placed) { retry = 1; retry_at = now + 250; break; }
+    }
     for (int i = 0; i < n_elem; i++) {
         hud_elem *e = &E[i];
         if (e->dirty && e->want && e->draw) {                            /* render into the unpublished sprite buffer */

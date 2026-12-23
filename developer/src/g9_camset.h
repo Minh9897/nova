@@ -66,6 +66,7 @@ typedef struct {
 int  g9cs_init(void);                      /* verify v1.2 code + data signatures; 0 = usable */
 int  g9cs_apply(const g9cs_cfg *c);        /* stores the cfg (no patches; nothing to install) */
 void g9cs_remove(void);                    /* nothing patched: no-op */
+u32  g9cs_file_crc(int slot, u32 *poweroff); /* payload CRC + saved header power_off_count; 0 = no valid file */
 int  g9cs_save(int slot, int with_slots);  /* build + write a:\NOVACSnn.BIN; bytes written or <0 */
 int  g9cs_check(int slot);                 /* read + full validation, no change; 0 = restorable */
 int  g9cs_restore(int slot, int with_slots); /* validate, then apply in the UI task; 0 = done */

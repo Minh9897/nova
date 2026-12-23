@@ -19,11 +19,12 @@ extern int g9_night_toggle(void);                 /* feature 3 (g9_night.c) */
 #define FW_DIRTY       0x2b53d6u   /* settings shadow dirty (section 0), flushed by the UI loop */
 #define FW_REDRAW      0x2bd114u   /* UI redraw request */
 #define FW_RECORDING   0x294b0eu
+#define FW_TOUCH_FN_UI 0x20d800u   /* (UI task) refresh Touch Fn5..9 button states from the REC Fn table */
 
 static const u32 SIG[][2] = {
     { FW_WB_SET, 0xb5104601u }, { FW_WB_AVAIL, 0x4605b570u }, { FW_WB_MODEMEM, 0x2101ea40u }, { FW_WB_ADJLOAD, 0xf7c5b510u },
     { FW_PS_SET, 0x4c8eb570u }, { FW_PS_OK, 0xd004280au }, { FW_DIRTY, 0x2001493fu }, { FW_REDRAW, 0xb5102000u },
-    { FW_RECORDING, 0x28012200u } };
+    { FW_RECORDING, 0x28012200u }, { FW_TOUCH_FN_UI, 0x4cfbb510u } };
 static const u8 WB_CODE[11] = { 0x00, 0x01, 0x02, 0x0c, 0x03, 0x05, 0x08, 0x09, 0x0a, 0x0b, 0x0d };
 
 static g9_fnx_cfg cfg;
@@ -121,6 +122,15 @@ int g9_fn_run(int id, int pressed)
 static u32 fn_job(u32 id, u32 pressed, u32 a2, u32 a3) { (void)a2; (void)a3; return (u32)g9_fn_run((int)id, (int)pressed); }
 int g9_fn_queue(int id, int pressed) { return p_ui_call((u32)&fn_job, (u32)id, (u32)pressed, 0, 0); }
 void g9_fn_set_hold_id(int id) { hold_id = id; }
+static u32 fn_ui_job(u32 a0, u32 a1, u32 a2, u32 a3)
+{
+    (void)a0; (void)a1; (void)a2; (void)a3;
+    fw(FW_TOUCH_FN_UI, 0, 0, 0);             /* the camera builds the Touch Fn button states from the Fn table; poking the table
+                                                alone leaves a re-applied assignment hidden (boot) or showing the old function */
+    fw(FW_REDRAW, 0, 0, 0);
+    return 1;
+}
+int g9_fnx_ui_refresh(void) { return ok_fw && p_ui_call((u32)&fn_ui_job, 0, 0, 0, 0) > 0 ? 0 : G9P_ERR_STATE; }
 
 void g9_fnx_key_filter(u32 *ks, u32 hold_mask)    /* key task, right after the firmware's scan (fw.c key_after) */
 {

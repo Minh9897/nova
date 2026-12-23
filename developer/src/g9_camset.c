@@ -159,7 +159,7 @@ int g9cs_current_crc(int with_slots, u32 *crc)
     *crc = get32(filebuf + 24); return 0;
 }
 /* CRC stored in a valid file (0 = no valid file) */
-u32 g9cs_file_crc(int slot) { if (g9cs_check(slot)) return 0; return get32(filebuf + 24); }
+u32 g9cs_file_crc(int slot, u32 *poweroff) { if (g9cs_check(slot)) return 0; if (poweroff) *poweroff = get32(filebuf + 44); return get32(filebuf + 24); }
 int g9cs_save(int slot, int with_slots)
 {
     char path[20];

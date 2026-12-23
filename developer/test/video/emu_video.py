@@ -108,7 +108,10 @@ w32(obj + 0x24, 33); check('LVM 33 (stock 4K Photo) id unchanged: %#x' % call(0x
 c24_pick(0); scan(0, 10)
 check('off: LVM 35 id back to 0xffff, all full-width bytes stock', cfgv('c24') == 0 and u32(ID35) == 0xffff and rd(0x280a00, 2) == prog(0x280a00, 2) and rd(0x6ba8d0, 12) == prog(0x6ba8d0, 12))
 
-# ---------- 5. open gate (build 22): 4:3 24p from the full-height sensor readout, 4128x3096 window ----------
+# ---------- 5. open gate: 4:3 24p from the full-height sensor readout ----------
+default_window, tuned_window = (4128, 3096), (4320, 3240)
+if os.environ.get('OG4320') == '1':
+    default_window, tuned_window = tuned_window, default_window
 E26 = 0x01d69b38 + 0x68 * 26; E21 = 0x01d69b38 + 0x68 * 21
 def og_pick(v): setcfg('open_gate', v); call(SYM['feat_apply_video']); scan(0, 5)
 def movw(rd_, imm):
@@ -125,7 +128,7 @@ check('open gate with Aspect 16:9 refused: "%s"' % status(), cfgv('open_gate') =
 w16(ASPECT, 0x123); og_pick(1)
 obj = 0x30090000; w32(obj + 0x24, 35)
 nr = u32(0x6ba8d8); sub = u32(nr + 0x1c); H, L, VD = u16(nr + 8), u16(nr + 0xa), u16(nr + 0xc)
-want = [movw(0, 0x23), movw(0, 0xde3), movw(1, 0xdcd), movw(7, 0xdce), movw(7, 4128), movw(0, 3096)]
+want = [movw(0, 0x23), movw(0, 0xde3), movw(1, 0xdcd), movw(7, 0xdce), movw(7, default_window[0]), movw(0, default_window[1])]
 check('open gate 4:3 24p (default og24_allow 6): key %s, PRO %s, WIN %s, A1 %s; LVM 35 mode %d id %#x; row 21 (%d, %d), %d clocks; sub h %d; sensor/window movw %s; "%s"' % (
       rd(0x32b508, 2).hex(), rd(0x2d734a, 2).hex(), rd(0xfa7fa, 2).hex(), rd(0x36bc7a, 2).hex(), call(0x281262, obj), call(0x2812b8, obj), u32(0x6ba8d0), u32(0x6ba8d4), (VD - 1) * H + L, u16(sub + 0xc), fh(), status()),
       cfgv('open_gate') == 1 and rd(0x32b508, 2).hex() == '9420' and rd(0x2d734a, 2).hex() == '0928' and rd(0xfa7fa, 2).hex() == '0020' and rd(0x36bc7a, 2).hex() == '2828'
@@ -133,11 +136,11 @@ check('open gate 4:3 24p (default og24_allow 6): key %s, PRO %s, WIN %s, A1 %s; 
       and fh() == want and call(0xd4be3c, 0x94, 0) == 41 and call(0x341302, 41) == E21 and call(0x2d7340, 0x94) == 0 and call(0xfa7e0, 0x315) == 0 and '24.00p' in status())
 w32(SYM['og_uv'], 1); call(SYM['og_uv_changed'])
 check('Ultraviolet: start row even (%s)' % rd(0x1091fa, 4).hex(), rd(0x1091fa, 4).hex() == movw(0, 0x22))
-w32(SYM['og_uv'], 0); w32(SYM['og_win_w'], 4320); w32(SYM['og_win_h'], 3240); call(SYM['og_uv_changed'])
-check('USB tuning: og_win 4320x3240 re-written (%s %s), start odd again' % (rd(0xf97a4, 4).hex(), rd(0xf98dc, 4).hex()), rd(0xf97a4, 4).hex() == movw(7, 4320) and rd(0xf98dc, 4).hex() == movw(0, 3240) and rd(0x1091fa, 4).hex() == movw(0, 0x23))
+w32(SYM['og_uv'], 0); w32(SYM['og_win_w'], tuned_window[0]); w32(SYM['og_win_h'], tuned_window[1]); call(SYM['og_uv_changed'])
+check('USB tuning: og_win %dx%d re-written, start odd again' % tuned_window, rd(0xf97a4, 4).hex() == movw(7, tuned_window[0]) and rd(0xf98dc, 4).hex() == movw(0, tuned_window[1]) and rd(0x1091fa, 4).hex() == movw(0, 0x23))
 w32(SYM['og_win_w'], 4592); w32(SYM['og_win_h'], 3448); call(SYM['og_uv_changed'])
 check('og_win 4592x3448 = stock request instructions', rd(0xf97a4, 4) == prog(0xf97a4, 4) and rd(0xf98dc, 4) == prog(0xf98dc, 4))
-w32(SYM['og_win_w'], 4128); w32(SYM['og_win_h'], 3096); call(SYM['og_uv_changed'])
+w32(SYM['og_win_w'], default_window[0]); w32(SYM['og_win_h'], default_window[1]); call(SYM['og_uv_changed'])
 S170 = S_ + 0x170; v170 = u32(S170); w32(S170, v170 | (1 << 25)); scan(0, 30)
 check('4K Photo selected while the open gate is on: auto-restored ("%s")' % status(), cfgv('open_gate') == 0 and '4K Photo' in status() and og_stock())
 og_pick(1); check('refused while 4K Photo is selected ("%s")' % status(), cfgv('open_gate') == 0 and og_stock())

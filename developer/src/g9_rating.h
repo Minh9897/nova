@@ -59,6 +59,19 @@ void g9rate_poll(void);                      /* call from NOVA's task (tracks th
 int  g9_rating_busy(void);                   /* 1 = refuse now */
 int  g9_rating_fn(int id, int pressed, u8 *work, u32 worklen);
 
+/* NOVA preset metadata (XMP): written in the JPEG's unused Exif-fill slot, same in-place mechanism as rating. */
+#define G9M_NAME 24
+typedef struct {
+    char film[G9M_NAME], variant[G9M_NAME], lut[G9M_NAME], base[G9M_NAME], grain[G9M_NAME];
+    int strength, opacity;
+    u8 film_on, lut_on, tone_on, mixer_on;
+} g9_meta;
+int  g9_meta_set(const char *path, const g9_meta *m, u8 *work, u32 worklen);
+/* camera only: polled from NOVA's task; queues new JPEGs and writes their metadata after the camera goes idle */
+void g9_meta_tick(u32 now, int menu_open);
+/* camera only: DCF path for an explicit folder/file id (id = folder<<16 | file) */
+int  g9r_path_for_id(char *dst, u32 cap, u32 id, const char *ext);
+
 /* low-level I/O used by the module (camera: firmware fs_* in g9_rating.c; PC test: host shim) */
 int  g9r_io_open_rw(const char *path);        /* open existing file read/write, 0 = ok */
 int  g9r_io_seek(u32 off);                    /* absolute, 0 = ok */

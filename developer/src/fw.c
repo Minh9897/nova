@@ -70,6 +70,19 @@ static void nj_note(u32 a, const u8 *b, u32 n, int code)
     e->addr = a; e->len = (u8)n; e->code = (u8)code; for (u32 k = 0; k < 8; k++) { e->orig[k] = k < n ? ((volatile u8 *)a)[k] : 0; e->mine[k] = k < n ? b[k] : 0; }
     j->n++; irq_restore(st);
 }
+#ifdef NOVA_FHDPLAY
+/* The two experimental branches aren't in older card dispatchers' static tables.
+ * Reserve their undo records before installing either branch. A partial reservation
+ * is harmless: replay skips a site still holding the original instruction. */
+int fhd_note_branch(u32 addr, const u8 *branch)
+{
+    volatile nj_hdr *j = (volatile nj_hdr *)NJ_AT;
+    if (!nj_on || !uh_journal_valid(j, NJ_CAP)) return 0;
+    u32 overflow = j->overflow;
+    nj_note(addr, branch, 4, 1);
+    return j->overflow == overflow;
+}
+#endif
 /* b20: a poke that is journalled wherever it goes in firmware RAM (fixed tables NOVA owns while active: the theme) */
 void p_poke32_j(u32 a, u32 v) { if (nj_on) { u8 b[4] = {(u8)v, (u8)(v >> 8), (u8)(v >> 16), (u8)(v >> 24)}; nj_note(a, b, 4, 3); } *(volatile u32 *)a = v; }
 void p_poke32(u32 a, u32 v) { if (nj_on) { u8 b[4] = {(u8)v, (u8)(v >> 8), (u8)(v >> 16), (u8)(v >> 24)}; nj_note(a, b, 4, 0); } *(volatile u32 *)a = v; }
