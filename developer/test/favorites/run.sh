@@ -6,13 +6,12 @@ mkdir -p out/sim
 cc -O2 -w -DCUBE_HOST -o host/sim host/sim.c host/nm_mock.c src/gfx.c src/menu.c src/pages.c src/feat.c \
    src/looks.c src/assets.c src/lut3d.c src/cube.c src/opengate.c src/ui.c src/can.c src/filmdb.c src/lutc.c \
    src/g9menu.c src/s9menu.c src/i18n.c
-./host/sim out/sim "r0 f4 f10 f50 g1 g2 I A1 f4 g1 I f10 f50 g2 I B1 I" > out/sim/favorites_test.log
+./host/sim out/sim 'r0 $z H b40 f4 f10 f50 g1 g2 I W b80 $oNOVA.CFG,out/sim/favorites.cfg' > out/sim/favorites_test.log
 check() { grep -qF "$1" out/sim/favorites_test.log || { echo "FAIL: $1"; exit 1; }; }
 check "favfilms=3 4 10 50 favluts=2 0 1"
-check "favfilms=2 10 50 favluts=1 1"
-# a saved NOVA profile carries the favorites and restores them
-check "favfilms=0 favluts=0"
-check "favfilms=3 4 10 50 favluts=2 0 1"
+# NOVA.CFG carries the favorites and restores them after a restart
+./host/sim out/sim 'r0 $z $c,out/sim/favorites.cfg I' > out/sim/favorites_restart.log
+grep -qF "favfilms=3 4 10 50 favluts=2 0 1" out/sim/favorites_restart.log || { echo "FAIL: favorites not restored from NOVA.CFG"; exit 1; }
 # keyboard flow: detail Favorite button toggles the selected shelf film
 ./host/sim out/sim "r0 f4 f10 T0 Q K100 Q D D S Q I" > out/sim/favorites_detail.log
 grep -qF "favfilms=1 10" out/sim/favorites_detail.log || { echo "FAIL: film detail favorite toggle"; exit 1; }

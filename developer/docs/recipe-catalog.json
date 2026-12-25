@@ -1,0 +1,1748 @@
+{
+  "schema": 1,
+  "format": "NOVA-RECIPE/1",
+  "pack_resolved": true,
+  "pack_records": 326,
+  "notes": [
+    "Use film.key exactly (looks[].name), not the marketing stock name.",
+    "Use variant.name exactly as emitted from feat_film_var_name; - is the canonical scan.",
+    "Use lut builtin:<builtin_luts entry> or card:<STEM>.CUB; STEM is 1..8 uppercase A-Z, 0-9, _.",
+    "Only card LUTs may use base=vlog, and then film and variant must be -.",
+    "Recipe files live in NOVAREC/R1.NVR .. R8.NVR, at most 512 bytes, LF only, CRC-32/ISO-HDLC last.",
+    "Never choose the first duplicate: names listed under conflicts are ambiguous and must be rejected."
+  ],
+  "films": [
+    {
+      "key": "Portrait 160",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 44,
+      "lut_pack_name": "Kodak Portra 160",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 45,
+          "name": "Kodak Portra 160 +"
+        },
+        {
+          "index": 2,
+          "pack_index": 47,
+          "name": "Kodak Portra 160 -"
+        },
+        {
+          "index": 3,
+          "pack_index": 46,
+          "name": "Kodak Portra 160 ++"
+        }
+      ]
+    },
+    {
+      "key": "Portrait 160 NC",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 25,
+      "lut_pack_name": "Kodak Portra 160 NC",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 91,
+          "name": "Portra 160 NC O"
+        },
+        {
+          "index": 2,
+          "pack_index": 92,
+          "name": "Portra 160 NC +"
+        },
+        {
+          "index": 3,
+          "pack_index": 94,
+          "name": "Portra 160 NC -"
+        },
+        {
+          "index": 4,
+          "pack_index": 93,
+          "name": "Portra 160 NC ++"
+        }
+      ]
+    },
+    {
+      "key": "Portrait 160 VC",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 26,
+      "lut_pack_name": "Kodak Portra 160 VC",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 95,
+          "name": "Portra 160 VC O"
+        },
+        {
+          "index": 2,
+          "pack_index": 96,
+          "name": "Portra 160 VC +"
+        },
+        {
+          "index": 3,
+          "pack_index": 98,
+          "name": "Portra 160 VC -"
+        },
+        {
+          "index": 4,
+          "pack_index": 97,
+          "name": "Portra 160 VC ++"
+        }
+      ]
+    },
+    {
+      "key": "Portrait 400",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 48,
+      "lut_pack_name": "Kodak Portra 400",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 49,
+          "name": "Kodak Portra 400 +"
+        },
+        {
+          "index": 2,
+          "pack_index": 51,
+          "name": "Kodak Portra 400 -"
+        },
+        {
+          "index": 3,
+          "pack_index": 50,
+          "name": "Kodak Portra 400 ++"
+        }
+      ]
+    },
+    {
+      "key": "Portrait 400 NC",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 99,
+      "lut_pack_name": "Kodak Portra 400 NC",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 100,
+          "name": "Portra 400 NC +"
+        },
+        {
+          "index": 2,
+          "pack_index": 102,
+          "name": "Portra 400 NC -"
+        },
+        {
+          "index": 3,
+          "pack_index": 101,
+          "name": "Portra 400 NC ++"
+        }
+      ]
+    },
+    {
+      "key": "Portrait 400 VC",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 107,
+      "lut_pack_name": "Kodak Portra 400 VC",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 108,
+          "name": "Portra 400 VC +"
+        },
+        {
+          "index": 2,
+          "pack_index": 110,
+          "name": "Portra 400 VC -"
+        },
+        {
+          "index": 3,
+          "pack_index": 109,
+          "name": "Portra 400 VC ++"
+        }
+      ]
+    },
+    {
+      "key": "Portrait 400 UC",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 103,
+      "lut_pack_name": "Kodak Portra 400 UC",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 104,
+          "name": "Portra 400 UC +"
+        },
+        {
+          "index": 2,
+          "pack_index": 106,
+          "name": "Portra 400 UC -"
+        },
+        {
+          "index": 3,
+          "pack_index": 105,
+          "name": "Portra 400 UC ++"
+        }
+      ]
+    },
+    {
+      "key": "Portrait 800",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 52,
+      "lut_pack_name": "Kodak Portra 800",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 53,
+          "name": "Kodak Portra 800 +"
+        },
+        {
+          "index": 2,
+          "pack_index": 55,
+          "name": "Kodak Portra 800 -"
+        },
+        {
+          "index": 3,
+          "pack_index": 54,
+          "name": "Kodak Portra 800 ++"
+        },
+        {
+          "index": 4,
+          "pack_index": 56,
+          "name": "Kodak Portra 800 HC"
+        }
+      ]
+    },
+    {
+      "key": "Fine Neg 100",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 323,
+      "lut_pack_name": "Ektar 100 Boost",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 21,
+          "name": "Kodak Ektar 100"
+        }
+      ]
+    },
+    {
+      "key": "Golden 200",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 311,
+      "lut_pack_name": "Gold 200",
+      "variants": []
+    },
+    {
+      "key": "Max 400",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 312,
+      "lut_pack_name": "UltraMax 400",
+      "variants": []
+    },
+    {
+      "key": "Consumer 200",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 23,
+      "lut_pack_name": "Elite Color 200",
+      "variants": []
+    },
+    {
+      "key": "Consumer 400",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 24,
+      "lut_pack_name": "Elite Color 400",
+      "variants": []
+    },
+    {
+      "key": "Pro 160C",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 28,
+      "lut_pack_name": "Fuji 160C",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 29,
+          "name": "Fuji 160C +"
+        },
+        {
+          "index": 2,
+          "pack_index": 31,
+          "name": "Fuji 160C -"
+        },
+        {
+          "index": 3,
+          "pack_index": 30,
+          "name": "Fuji 160C ++"
+        }
+      ]
+    },
+    {
+      "key": "Pastel 400",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 32,
+      "lut_pack_name": "Fuji 400H",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 33,
+          "name": "Fuji 400H +"
+        },
+        {
+          "index": 2,
+          "pack_index": 35,
+          "name": "Fuji 400H -"
+        },
+        {
+          "index": 3,
+          "pack_index": 34,
+          "name": "Fuji 400H ++"
+        }
+      ]
+    },
+    {
+      "key": "Pro 800Z",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 36,
+      "lut_pack_name": "Fuji 800Z",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 37,
+          "name": "Fuji 800Z +"
+        },
+        {
+          "index": 2,
+          "pack_index": 39,
+          "name": "Fuji 800Z -"
+        },
+        {
+          "index": 3,
+          "pack_index": 38,
+          "name": "Fuji 800Z ++"
+        }
+      ]
+    },
+    {
+      "key": "True Neg",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 19,
+      "lut_pack_name": "Fuji Reala 100",
+      "variants": []
+    },
+    {
+      "key": "Super 100",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 71,
+      "lut_pack_name": "Fuji Superia 100",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 72,
+          "name": "Fuji Superia 100 +"
+        },
+        {
+          "index": 2,
+          "pack_index": 74,
+          "name": "Fuji Superia 100 -"
+        },
+        {
+          "index": 3,
+          "pack_index": 73,
+          "name": "Fuji Superia 100 ++"
+        }
+      ]
+    },
+    {
+      "key": "Super 200",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 17,
+      "lut_pack_name": "Fuji Superia 200",
+      "variants": []
+    },
+    {
+      "key": "Super 400",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 79,
+      "lut_pack_name": "Fuji Superia 400",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 80,
+          "name": "Fuji Superia 400 +"
+        },
+        {
+          "index": 2,
+          "pack_index": 82,
+          "name": "Fuji Superia 400 -"
+        },
+        {
+          "index": 3,
+          "pack_index": 81,
+          "name": "Fuji Superia 400 ++"
+        }
+      ]
+    },
+    {
+      "key": "Super 800",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 3,
+      "lut_pack_index": 83,
+      "lut_pack_name": "Fuji Superia 800",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 84,
+          "name": "Fuji Superia 800 +"
+        },
+        {
+          "index": 2,
+          "pack_index": 86,
+          "name": "Fuji Superia 800 -"
+        },
+        {
+          "index": 3,
+          "pack_index": 85,
+          "name": "Fuji Superia 800 ++"
+        }
+      ]
+    },
+    {
+      "key": "Super 1600",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 3,
+      "lut_pack_index": 18,
+      "lut_pack_name": "Superia HG 1600",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 75,
+          "name": "Fuji Superia 1600"
+        },
+        {
+          "index": 2,
+          "pack_index": 76,
+          "name": "Fuji Superia 1600 +"
+        },
+        {
+          "index": 3,
+          "pack_index": 78,
+          "name": "Fuji Superia 1600 -"
+        },
+        {
+          "index": 4,
+          "pack_index": 77,
+          "name": "Superia 1600 ++"
+        }
+      ]
+    },
+    {
+      "key": "Extra 800",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 3,
+      "lut_pack_index": 20,
+      "lut_pack_name": "Superia X-TRA 800",
+      "variants": []
+    },
+    {
+      "key": "Street 200",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 16,
+      "lut_pack_name": "Agfa Vista 200",
+      "variants": []
+    },
+    {
+      "key": "Ultra 100",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 15,
+      "lut_pack_name": "Agfa Ultra 100",
+      "variants": []
+    },
+    {
+      "key": "Retro Neg",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 313,
+      "lut_pack_name": "Classic Neg",
+      "variants": []
+    },
+    {
+      "key": "Vivid Slide",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 122,
+      "lut_pack_name": "Fuji Velvia 50",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 285,
+          "name": "X-T3 Velvia"
+        }
+      ]
+    },
+    {
+      "key": "Vivid Slide 100",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 324,
+      "lut_pack_name": "Velvia 100 Boost",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 121,
+          "name": "Fuji Velvia 100 Gen"
+        }
+      ]
+    },
+    {
+      "key": "Pro Slide 100",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 116,
+      "lut_pack_name": "Fuji Provia 100F",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 115,
+          "name": "Fuji Provia 100 Gen"
+        },
+        {
+          "index": 2,
+          "pack_index": 283,
+          "name": "X-T3 Provia"
+        }
+      ]
+    },
+    {
+      "key": "Pro Slide 400F",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 117,
+      "lut_pack_name": "Fuji Provia 400F",
+      "variants": []
+    },
+    {
+      "key": "Pro Slide 400",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 118,
+      "lut_pack_name": "Fuji Provia 400X",
+      "variants": []
+    },
+    {
+      "key": "Soft Slide",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 113,
+      "lut_pack_name": "Fuji Astia 100F",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 112,
+          "name": "Fuji Astia 100 Gen"
+        },
+        {
+          "index": 2,
+          "pack_index": 275,
+          "name": "X-T3 Astia"
+        }
+      ]
+    },
+    {
+      "key": "Easy Slide",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 119,
+      "lut_pack_name": "Fuji Sensia 100",
+      "variants": []
+    },
+    {
+      "key": "Doc Chrome",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 276,
+      "lut_pack_name": "X-T3 Cl. Chrome",
+      "variants": []
+    },
+    {
+      "key": "Chrome 25",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 130,
+      "lut_pack_name": "Kodak Kodachrome 25",
+      "variants": []
+    },
+    {
+      "key": "Chrome 64",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 131,
+      "lut_pack_name": "Kodak Kodachrome 64",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 132,
+          "name": "Kodachrome 64 Gen"
+        }
+      ]
+    },
+    {
+      "key": "Chrome 200",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 129,
+      "lut_pack_name": "Kodachrome 200",
+      "variants": []
+    },
+    {
+      "key": "E-Slide",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 123,
+      "lut_pack_name": "Kodak E100GX",
+      "variants": []
+    },
+    {
+      "key": "E-Slide VS",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 124,
+      "lut_pack_name": "Kodak E100VS",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 125,
+          "name": "Kodak E100VS Gen"
+        }
+      ]
+    },
+    {
+      "key": "Cons Slide 200",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 126,
+      "lut_pack_name": "Elite Chrome 200",
+      "variants": []
+    },
+    {
+      "key": "Cons Slide 400",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 127,
+      "lut_pack_name": "Elite Chrome 400",
+      "variants": []
+    },
+    {
+      "key": "Extra Colour 100",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 128,
+      "lut_pack_name": "ExtraColor 100",
+      "variants": []
+    },
+    {
+      "key": "Precise 100",
+      "group": "Film colour",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 325,
+      "lut_pack_name": "Precisa 100 Boost",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 111,
+          "name": "Agfa Precisa 100"
+        }
+      ]
+    },
+    {
+      "key": "Fine Mono 100",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 1,
+      "lut_pack_index": 289,
+      "lut_pack_name": "Fuji Acros 100",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 271,
+          "name": "X-T3 Acros"
+        },
+        {
+          "index": 2,
+          "pack_index": 274,
+          "name": "X-T3 Acros+Ye"
+        },
+        {
+          "index": 3,
+          "pack_index": 273,
+          "name": "X-T3 Acros+R"
+        },
+        {
+          "index": 4,
+          "pack_index": 272,
+          "name": "X-T3 Acros+G"
+        }
+      ]
+    },
+    {
+      "key": "Grit Mono 400",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 3,
+      "lut_pack_index": 303,
+      "lut_pack_name": "Kodak Tri-X 400 B",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 62,
+          "name": "Kodak Tri-X 400"
+        },
+        {
+          "index": 2,
+          "pack_index": 66,
+          "name": "Kodak Tri-X 400 Alt"
+        },
+        {
+          "index": 3,
+          "pack_index": 63,
+          "name": "Kodak Tri-X 400 +"
+        },
+        {
+          "index": 4,
+          "pack_index": 65,
+          "name": "Kodak Tri-X 400 -"
+        }
+      ]
+    },
+    {
+      "key": "Soft Mono 400",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 2,
+      "lut_pack_index": 294,
+      "lut_pack_name": "Ilford HP5 Plus 400",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 40,
+          "name": "Ilford HP5"
+        },
+        {
+          "index": 2,
+          "pack_index": 41,
+          "name": "Ilford HP5 +"
+        },
+        {
+          "index": 3,
+          "pack_index": 43,
+          "name": "Ilford HP5 -"
+        },
+        {
+          "index": 4,
+          "pack_index": 42,
+          "name": "Ilford HP5 ++"
+        }
+      ]
+    },
+    {
+      "key": "T-Grain 100",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 1,
+      "lut_pack_index": 300,
+      "lut_pack_name": "Kodak T-Max 100",
+      "variants": []
+    },
+    {
+      "key": "T-Grain 400",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 2,
+      "lut_pack_index": 302,
+      "lut_pack_name": "Kodak T-Max 400",
+      "variants": []
+    },
+    {
+      "key": "T-Grain 3200",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 3,
+      "lut_pack_index": 301,
+      "lut_pack_name": "Kodak T-Max 3200 B",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 57,
+          "name": "Kodak T-Max 3200"
+        },
+        {
+          "index": 2,
+          "pack_index": 61,
+          "name": "T-Max 3200 Alt"
+        },
+        {
+          "index": 3,
+          "pack_index": 58,
+          "name": "Kodak T-Max 3200 +"
+        },
+        {
+          "index": 4,
+          "pack_index": 60,
+          "name": "Kodak T-Max 3200 -"
+        }
+      ]
+    },
+    {
+      "key": "C41 Mono 400",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 1,
+      "lut_pack_index": 298,
+      "lut_pack_name": "Kodak BW400CN",
+      "variants": []
+    },
+    {
+      "key": "IR Mono HS",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 2,
+      "lut_pack_index": 299,
+      "lut_pack_name": "Kodak HIE Infrared",
+      "variants": []
+    },
+    {
+      "key": "Tab Mono 100",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 1,
+      "lut_pack_index": 290,
+      "lut_pack_name": "Ilford Delta 100",
+      "variants": []
+    },
+    {
+      "key": "Tab Mono 400",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 2,
+      "lut_pack_index": 292,
+      "lut_pack_name": "Ilford Delta 400",
+      "variants": []
+    },
+    {
+      "key": "Tab Mono 3200",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 3,
+      "lut_pack_index": 291,
+      "lut_pack_name": "Ilford Delta 3200 B",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 87,
+          "name": "Ilford Delta 3200"
+        },
+        {
+          "index": 2,
+          "pack_index": 88,
+          "name": "Ilford Delta 3200 +"
+        },
+        {
+          "index": 3,
+          "pack_index": 90,
+          "name": "Ilford Delta 3200 -"
+        },
+        {
+          "index": 4,
+          "pack_index": 89,
+          "name": "Delta 3200 ++"
+        }
+      ]
+    },
+    {
+      "key": "Fine Mono 125",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 1,
+      "lut_pack_index": 293,
+      "lut_pack_name": "Ilford FP4 Plus 125",
+      "variants": []
+    },
+    {
+      "key": "Slow Mono 50",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 1,
+      "lut_pack_index": 296,
+      "lut_pack_name": "Pan F Plus 50",
+      "variants": []
+    },
+    {
+      "key": "Fast Mono 800",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 3,
+      "lut_pack_index": 295,
+      "lut_pack_name": "Ilford HPS 800",
+      "variants": []
+    },
+    {
+      "key": "Chromo Mono",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 1,
+      "lut_pack_index": 297,
+      "lut_pack_name": "Ilford XP2",
+      "variants": []
+    },
+    {
+      "key": "Neo Mono 1600",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 3,
+      "lut_pack_index": 288,
+      "lut_pack_name": "Fuji Neopan 1600 B",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 67,
+          "name": "Fuji Neopan 1600"
+        },
+        {
+          "index": 2,
+          "pack_index": 68,
+          "name": "Fuji Neopan 1600 +"
+        },
+        {
+          "index": 3,
+          "pack_index": 70,
+          "name": "Fuji Neopan 1600 -"
+        },
+        {
+          "index": 4,
+          "pack_index": 69,
+          "name": "Fuji Neopan 1600 ++"
+        }
+      ]
+    },
+    {
+      "key": "Classic Mono 25",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 1,
+      "lut_pack_index": 287,
+      "lut_pack_name": "Agfa APX 25",
+      "variants": []
+    },
+    {
+      "key": "Classic Mono 100",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 1,
+      "lut_pack_index": 286,
+      "lut_pack_name": "Agfa APX 100",
+      "variants": []
+    },
+    {
+      "key": "Retro 80",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 1,
+      "lut_pack_index": 310,
+      "lut_pack_name": "Rollei Retro 80S",
+      "variants": []
+    },
+    {
+      "key": "Retro 100",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 1,
+      "lut_pack_index": 309,
+      "lut_pack_name": "Retro 100 Tonal",
+      "variants": []
+    },
+    {
+      "key": "Ortho 25",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 1,
+      "lut_pack_index": 308,
+      "lut_pack_name": "Rollei Ortho 25",
+      "variants": []
+    },
+    {
+      "key": "IR Mono 400",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 2,
+      "lut_pack_index": 307,
+      "lut_pack_name": "Rollei IR 400",
+      "variants": []
+    },
+    {
+      "key": "L.Monochrome D",
+      "group": "Film B&W",
+      "mono": true,
+      "grain_default": 2,
+      "lut_pack_index": 9,
+      "lut_pack_name": "Mono (luma only)",
+      "variants": []
+    },
+    {
+      "key": "Tungsten 800",
+      "group": "Cinema",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 314,
+      "lut_pack_name": "CineStill 800T",
+      "variants": []
+    },
+    {
+      "key": "Daylight 50",
+      "group": "Cinema",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 315,
+      "lut_pack_name": "CineStill 50D",
+      "variants": []
+    },
+    {
+      "key": "Cine 250D",
+      "group": "Cinema",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 316,
+      "lut_pack_name": "Vision3 250D",
+      "variants": []
+    },
+    {
+      "key": "Cine 500T",
+      "group": "Cinema",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 317,
+      "lut_pack_name": "Vision3 500T",
+      "variants": []
+    },
+    {
+      "key": "Cine Flat",
+      "group": "Cinema",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 318,
+      "lut_pack_name": "Eterna",
+      "variants": []
+    },
+    {
+      "key": "Bleach Bypass",
+      "group": "Cinema",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 319,
+      "lut_pack_name": "Bleach Bypass 2",
+      "variants": []
+    },
+    {
+      "key": "Print 2383",
+      "group": "Cinema",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 144,
+      "lut_pack_name": "Kodak 2383 CL-map",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 143,
+          "name": "Kodak 2383 CL-clip"
+        },
+        {
+          "index": 2,
+          "pack_index": 145,
+          "name": "2383 Cusp-clip"
+        },
+        {
+          "index": 3,
+          "pack_index": 147,
+          "name": "Kodak 2393 CL-map"
+        }
+      ]
+    },
+    {
+      "key": "Print 3513",
+      "group": "Cinema",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 141,
+      "lut_pack_name": "Fuji 3513 CL-map",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 140,
+          "name": "Fuji 3513 CL-clip"
+        },
+        {
+          "index": 2,
+          "pack_index": 142,
+          "name": "Fuji 3513 Cusp-clip"
+        },
+        {
+          "index": 3,
+          "pack_index": 138,
+          "name": "Fuji 3510 CL-map"
+        }
+      ]
+    },
+    {
+      "key": "Redscale 100",
+      "group": "Creative",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 27,
+      "lut_pack_name": "Lomo Redscale 100",
+      "variants": []
+    },
+    {
+      "key": "X-Pro 100",
+      "group": "Creative",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 22,
+      "lut_pack_name": "Elite 100 X-Pro",
+      "variants": []
+    },
+    {
+      "key": "X-Pro 200S",
+      "group": "Creative",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 120,
+      "lut_pack_name": "Superia 200 X-Pro",
+      "variants": []
+    },
+    {
+      "key": "X-Pro Slide",
+      "group": "Creative",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 133,
+      "lut_pack_name": "X-Pro Slide 200",
+      "variants": []
+    },
+    {
+      "key": "Instant",
+      "group": "Creative",
+      "mono": false,
+      "grain_default": 1,
+      "lut_pack_index": 229,
+      "lut_pack_name": "Polaroid PX-680",
+      "variants": [
+        {
+          "index": 1,
+          "pack_index": 230,
+          "name": "Polaroid PX-680 +"
+        },
+        {
+          "index": 2,
+          "pack_index": 232,
+          "name": "Polaroid PX-680 -"
+        },
+        {
+          "index": 3,
+          "pack_index": 240,
+          "name": "PX-680 Warm"
+        },
+        {
+          "index": 4,
+          "pack_index": 245,
+          "name": "Polaroid PX-70"
+        }
+      ]
+    },
+    {
+      "key": "Faux IR",
+      "group": "Creative",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 320,
+      "lut_pack_name": "Aerochrome IR",
+      "variants": []
+    },
+    {
+      "key": "Linear",
+      "group": "Creative",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": 321,
+      "lut_pack_name": "Linear",
+      "variants": []
+    },
+    {
+      "key": "Night",
+      "group": "Creative",
+      "mono": false,
+      "grain_default": 2,
+      "lut_pack_index": 322,
+      "lut_pack_name": "Night",
+      "variants": []
+    },
+    {
+      "key": "Standard",
+      "group": "Lumix-style",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": null,
+      "lut_pack_name": null,
+      "variants": []
+    },
+    {
+      "key": "Vivid",
+      "group": "Lumix-style",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": null,
+      "lut_pack_name": null,
+      "variants": []
+    },
+    {
+      "key": "Natural",
+      "group": "Lumix-style",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": null,
+      "lut_pack_name": null,
+      "variants": []
+    },
+    {
+      "key": "Scenery",
+      "group": "Lumix-style",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": null,
+      "lut_pack_name": null,
+      "variants": []
+    },
+    {
+      "key": "Portrait",
+      "group": "Lumix-style",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": null,
+      "lut_pack_name": null,
+      "variants": []
+    },
+    {
+      "key": "Monochrome",
+      "group": "Lumix-style",
+      "mono": true,
+      "grain_default": 0,
+      "lut_pack_index": null,
+      "lut_pack_name": null,
+      "variants": []
+    },
+    {
+      "key": "L.Monochrome",
+      "group": "Lumix-style",
+      "mono": true,
+      "grain_default": 0,
+      "lut_pack_index": null,
+      "lut_pack_name": null,
+      "variants": []
+    },
+    {
+      "key": "Cinelike D",
+      "group": "Lumix-style",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": null,
+      "lut_pack_name": null,
+      "variants": []
+    },
+    {
+      "key": "Cinelike V",
+      "group": "Lumix-style",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": null,
+      "lut_pack_name": null,
+      "variants": []
+    },
+    {
+      "key": "Like709 BT709",
+      "group": "Lumix-style",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": null,
+      "lut_pack_name": null,
+      "variants": []
+    },
+    {
+      "key": "HLG BT2100",
+      "group": "Lumix-style",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": null,
+      "lut_pack_name": null,
+      "variants": []
+    },
+    {
+      "key": "V-709",
+      "group": "Lumix-style",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": null,
+      "lut_pack_name": null,
+      "variants": []
+    },
+    {
+      "key": "V-Log L",
+      "group": "Cinema",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": null,
+      "lut_pack_name": null,
+      "variants": []
+    },
+    {
+      "key": "V-Log L (709 colour)",
+      "group": "Cinema",
+      "mono": false,
+      "grain_default": 0,
+      "lut_pack_index": null,
+      "lut_pack_name": null,
+      "variants": []
+    }
+  ],
+  "builtin_luts": [
+    "Identity (test)",
+    "Tint test Cr+",
+    "Tint test Cb+",
+    "Teal & Orange",
+    "Bleach bypass",
+    "Cool matte",
+    "Warm film",
+    "Sepia",
+    "Day for night",
+    "Mono (luma only)",
+    "False colour",
+    "Clipping warning",
+    "High contrast view",
+    "Shadow boost view",
+    "V-Log to 709",
+    "Agfa Ultra 100",
+    "Agfa Vista 200",
+    "Fuji Superia 200",
+    "Superia HG 1600",
+    "Fuji Reala 100",
+    "Superia X-TRA 800",
+    "Kodak Ektar 100",
+    "Elite 100 X-Pro",
+    "Elite Color 200",
+    "Elite Color 400",
+    "Kodak Portra 160 NC",
+    "Kodak Portra 160 VC",
+    "Lomo Redscale 100",
+    "Fuji 160C",
+    "Fuji 160C +",
+    "Fuji 160C ++",
+    "Fuji 160C -",
+    "Fuji 400H",
+    "Fuji 400H +",
+    "Fuji 400H ++",
+    "Fuji 400H -",
+    "Fuji 800Z",
+    "Fuji 800Z +",
+    "Fuji 800Z ++",
+    "Fuji 800Z -",
+    "Ilford HP5",
+    "Ilford HP5 +",
+    "Ilford HP5 ++",
+    "Ilford HP5 -",
+    "Kodak Portra 160",
+    "Kodak Portra 160 +",
+    "Kodak Portra 160 ++",
+    "Kodak Portra 160 -",
+    "Kodak Portra 400",
+    "Kodak Portra 400 +",
+    "Kodak Portra 400 ++",
+    "Kodak Portra 400 -",
+    "Kodak Portra 800",
+    "Kodak Portra 800 +",
+    "Kodak Portra 800 ++",
+    "Kodak Portra 800 -",
+    "Kodak Portra 800 HC",
+    "Kodak T-Max 3200",
+    "Kodak T-Max 3200 +",
+    "Kodak T-Max 3200 ++",
+    "Kodak T-Max 3200 -",
+    "T-Max 3200 Alt",
+    "Kodak Tri-X 400",
+    "Kodak Tri-X 400 +",
+    "Kodak Tri-X 400 ++",
+    "Kodak Tri-X 400 -",
+    "Kodak Tri-X 400 Alt",
+    "Fuji Neopan 1600",
+    "Fuji Neopan 1600 +",
+    "Fuji Neopan 1600 ++",
+    "Fuji Neopan 1600 -",
+    "Fuji Superia 100",
+    "Fuji Superia 100 +",
+    "Fuji Superia 100 ++",
+    "Fuji Superia 100 -",
+    "Fuji Superia 1600",
+    "Fuji Superia 1600 +",
+    "Superia 1600 ++",
+    "Fuji Superia 1600 -",
+    "Fuji Superia 400",
+    "Fuji Superia 400 +",
+    "Fuji Superia 400 ++",
+    "Fuji Superia 400 -",
+    "Fuji Superia 800",
+    "Fuji Superia 800 +",
+    "Fuji Superia 800 ++",
+    "Fuji Superia 800 -",
+    "Ilford Delta 3200",
+    "Ilford Delta 3200 +",
+    "Delta 3200 ++",
+    "Ilford Delta 3200 -",
+    "Portra 160 NC O",
+    "Portra 160 NC +",
+    "Portra 160 NC ++",
+    "Portra 160 NC -",
+    "Portra 160 VC O",
+    "Portra 160 VC +",
+    "Portra 160 VC ++",
+    "Portra 160 VC -",
+    "Kodak Portra 400 NC",
+    "Portra 400 NC +",
+    "Portra 400 NC ++",
+    "Portra 400 NC -",
+    "Kodak Portra 400 UC",
+    "Portra 400 UC +",
+    "Portra 400 UC ++",
+    "Portra 400 UC -",
+    "Kodak Portra 400 VC",
+    "Portra 400 VC +",
+    "Portra 400 VC ++",
+    "Portra 400 VC -",
+    "Agfa Precisa 100",
+    "Fuji Astia 100 Gen",
+    "Fuji Astia 100F",
+    "Fuji FP-100C",
+    "Fuji Provia 100 Gen",
+    "Fuji Provia 100F",
+    "Fuji Provia 400F",
+    "Fuji Provia 400X",
+    "Fuji Sensia 100",
+    "Superia 200 X-Pro",
+    "Fuji Velvia 100 Gen",
+    "Fuji Velvia 50",
+    "Kodak E100GX",
+    "Kodak E100VS",
+    "Kodak E100VS Gen",
+    "Elite Chrome 200",
+    "Elite Chrome 400",
+    "ExtraColor 100",
+    "Kodachrome 200",
+    "Kodak Kodachrome 25",
+    "Kodak Kodachrome 64",
+    "Kodachrome 64 Gen",
+    "X-Pro Slide 200",
+    "Polaroid 669",
+    "Polaroid 690",
+    "Polaroid Polachrome",
+    "Fuji 3510 CL-clip",
+    "Fuji 3510 CL-map",
+    "Fuji 3510 Cusp-clip",
+    "Fuji 3513 CL-clip",
+    "Fuji 3513 CL-map",
+    "Fuji 3513 Cusp-clip",
+    "Kodak 2383 CL-clip",
+    "Kodak 2383 CL-map",
+    "2383 Cusp-clip",
+    "Kodak 2393 CL-clip",
+    "Kodak 2393 CL-map",
+    "2393 Cusp-clip",
+    "Fuji FP-100C I",
+    "Fuji FP-100C +",
+    "Fuji FP-100C ++",
+    "Fuji FP-100C ++ Alt",
+    "Fuji FP-100C +++",
+    "Fuji FP-100C -",
+    "Fuji FP-100C --",
+    "Fuji FP-100C Alt",
+    "Fuji FP-100C Cool",
+    "Fuji FP-100C Cool +",
+    "FP-100C Cool ++",
+    "Fuji FP-100C Cool -",
+    "FP-100C Cool --",
+    "Fuji FP-100C Neg",
+    "Fuji FP-100C Neg +",
+    "Fuji FP-100C Neg ++",
+    "FP-100C Neg ++ Alt",
+    "FP-100C Neg +++",
+    "Fuji FP-100C Neg -",
+    "Fuji FP-100C Neg --",
+    "Fuji FP-3000B",
+    "Fuji FP-3000B +",
+    "Fuji FP-3000B ++",
+    "Fuji FP-3000B +++",
+    "Fuji FP-3000B -",
+    "Fuji FP-3000B --",
+    "Fuji FP-3000B HC",
+    "Fuji FP-3000B Neg",
+    "Fuji FP-3000B Neg +",
+    "FP-3000B Neg ++",
+    "FP-3000B Neg +++",
+    "Fuji FP-3000B Neg -",
+    "FP-3000B Neg --",
+    "FP-3000B Neg Early",
+    "Polaroid 665",
+    "Polaroid 665 +",
+    "Polaroid 665 ++",
+    "Polaroid 665 -",
+    "Polaroid 665 --",
+    "Polaroid 665 Neg",
+    "Polaroid 665 Neg +",
+    "Polaroid 665 Neg -",
+    "Polaroid 665 Neg HC",
+    "Polaroid 669 I",
+    "Polaroid 669 +",
+    "Polaroid 669 ++",
+    "Polaroid 669 +++",
+    "Polaroid 669 -",
+    "Polaroid 669 --",
+    "Polaroid 669 Cold",
+    "Polaroid 669 Cold +",
+    "Polaroid 669 Cold -",
+    "669 Cold --",
+    "Polaroid 690 I",
+    "Polaroid 690 +",
+    "Polaroid 690 ++",
+    "Polaroid 690 -",
+    "Polaroid 690 --",
+    "Polaroid 690 Cold",
+    "Polaroid 690 Cold +",
+    "690 Cold ++",
+    "Polaroid 690 Cold -",
+    "690 Cold --",
+    "Polaroid 690 Warm",
+    "Polaroid 690 Warm +",
+    "690 Warm ++",
+    "Polaroid 690 Warm -",
+    "690 Warm --",
+    "PX-100UV+ Cold",
+    "PX-100UV+ Cold +",
+    "PX-100UV+ Cold ++",
+    "PX-100UV+ Cold +++",
+    "PX-100UV+ Cold -",
+    "PX-100UV+ Cold --",
+    "PX-100UV+ Warm",
+    "PX-100UV+ Warm +",
+    "PX-100UV+ Warm ++",
+    "PX-100UV+ Warm +++",
+    "PX-100UV+ Warm -",
+    "PX-100UV+ Warm --",
+    "Polaroid PX-680",
+    "Polaroid PX-680 +",
+    "Polaroid PX-680 ++",
+    "Polaroid PX-680 -",
+    "Polaroid PX-680 --",
+    "PX-680 Cold",
+    "PX-680 Cold +",
+    "PX-680 Cold ++",
+    "PX-680 Cold ++ Alt",
+    "PX-680 Cold -",
+    "PX-680 Cold --",
+    "PX-680 Warm",
+    "PX-680 Warm +",
+    "PX-680 Warm ++",
+    "PX-680 Warm -",
+    "PX-680 Warm --",
+    "Polaroid PX-70",
+    "Polaroid PX-70 +",
+    "Polaroid PX-70 ++",
+    "Polaroid PX-70 +++",
+    "Polaroid PX-70 -",
+    "Polaroid PX-70 --",
+    "Polaroid PX-70 Cold",
+    "PX-70 Cold +",
+    "PX-70 Cold ++",
+    "PX-70 Cold -",
+    "PX-70 Cold --",
+    "Polaroid PX-70 Warm",
+    "PX-70 Warm +",
+    "PX-70 Warm ++",
+    "PX-70 Warm -",
+    "PX-70 Warm --",
+    "TimeZero Exp",
+    "TimeZero Exp +",
+    "TimeZero Exp ++",
+    "TimeZero Exp -",
+    "TimeZero Exp --",
+    "TimeZero Exp ---",
+    "TimeZero Exp Cold",
+    "TimeZero Exp Cold -",
+    "TimeZero Exp Cl --",
+    "TimeZero Exp Cl ---",
+    "X-T3 Acros",
+    "X-T3 Acros+G",
+    "X-T3 Acros+R",
+    "X-T3 Acros+Ye",
+    "X-T3 Astia",
+    "X-T3 Cl. Chrome",
+    "X-T3 Mono",
+    "X-T3 Mono+G",
+    "X-T3 Mono+R",
+    "X-T3 Mono+Ye",
+    "X-T3 ProNeg Hi",
+    "X-T3 ProNeg Std",
+    "X-T3 Provia",
+    "X-T3 Sepia",
+    "X-T3 Velvia",
+    "Agfa APX 100",
+    "Agfa APX 25",
+    "Fuji Neopan 1600 B",
+    "Fuji Acros 100",
+    "Ilford Delta 100",
+    "Ilford Delta 3200 B",
+    "Ilford Delta 400",
+    "Ilford FP4 Plus 125",
+    "Ilford HP5 Plus 400",
+    "Ilford HPS 800",
+    "Pan F Plus 50",
+    "Ilford XP2",
+    "Kodak BW400CN",
+    "Kodak HIE Infrared",
+    "Kodak T-Max 100",
+    "Kodak T-Max 3200 B",
+    "Kodak T-Max 400",
+    "Kodak Tri-X 400 B",
+    "Polaroid 664",
+    "Polaroid 667",
+    "Polaroid 672",
+    "Rollei IR 400",
+    "Rollei Ortho 25",
+    "Retro 100 Tonal",
+    "Rollei Retro 80S",
+    "Gold 200",
+    "UltraMax 400",
+    "Classic Neg",
+    "CineStill 800T",
+    "CineStill 50D",
+    "Vision3 250D",
+    "Vision3 500T",
+    "Eterna",
+    "Bleach Bypass 2",
+    "Aerochrome IR",
+    "Linear",
+    "Night",
+    "Ektar 100 Boost",
+    "Velvia 100 Boost",
+    "Precisa 100 Boost",
+    "V-Log L V-Gamut",
+    "V-Log L lift"
+  ],
+  "companions": [
+    {
+      "film": "V-Log L",
+      "lut": "V-Log L V-Gamut",
+      "base": "camera",
+      "rule": "builtin companion must be explicit; missing, card or different LUT is rejected"
+    },
+    {
+      "film": "V-Log L (709 colour)",
+      "lut": "V-Log L lift",
+      "base": "camera",
+      "rule": "builtin companion must be explicit; missing, card or different LUT is rejected"
+    }
+  ],
+  "conflicts": {
+    "duplicate_film_keys": {},
+    "duplicate_variant_names_global": {},
+    "duplicate_builtin_lut_names": {}
+  },
+  "field_rules": {
+    "name": "1..24 ASCII letters/digits/space/-/_ no surrounding whitespace",
+    "film": "- or films[].key",
+    "variant": "- or variants[].name",
+    "strength": "0..100",
+    "lut": "- or builtin:<name> or card:<STEM>.CUB",
+    "base": "camera|vlog",
+    "lut_opacity": "0..100 (no LUT requires 100)",
+    "film_wb": "0|1",
+    "wb": "ab,gm each -12..12 (+ amber/green)",
+    "grain": "level 0..4,type 0|1",
+    "tone": "contrast,shadows,highlights,midtones -50..50; black,white 0..30",
+    "sat": "8 x -100..100",
+    "hue": "8 x -24..24"
+  },
+  "catalog_revision": "4511befd95e691bf3f5888267db187da207fbe1b4e67a832c150f96b620a0242",
+  "sources": {
+    "looks_c_sha256": "2e2c5b527b7b887024111228ecee01d4b2f113bfdd5fb52c451a7cb820ba1ead",
+    "looks_h_sha256": "9f6bc73cf9d131a47519a5784737186fd73f7f74a45e743fb2e6c6d0653d00da",
+    "feat_c_sha256": "2419437ba09b2a344692c8301c5fb8cb8e62be553cea4697d83739b5506c6df2",
+    "pack_sha256": "bd14acf9eec5be24b6e6ba1f49c0d7b253ea66fe0b229aa640fe01d9875343a8"
+  }
+}

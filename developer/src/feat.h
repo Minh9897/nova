@@ -26,12 +26,11 @@ typedef struct {
     int g9_af_mag, g9_af_hold, g9_af_disp, g9_af_force;
     int g9_fna_btn, g9_fna_fn, g9_fnb_btn, g9_fnb_fn, g9_lock_cursor, g9_lock_dial, g9_lock_disp, g9_rec_wb;
     int g9_cs_slot, g9_cs_cslots, g9_boot, g9_cs_auto;   /* b21 (F.43): camera settings auto-saved and reloaded at start */
-    int profile;                                         /* active NOVA settings profile slot 1..NOVA_PROFILES (0 = none) */
 } config;
 /* G9P: {name, min, max} of the G9 port settings, saved / loaded with CFG_ITEMS (feat.c) */
 #define G9P_CFG_ITEMS(X) X(g9_minss,0,43) X(g9_minss_flash,0,1) X(g9_isolo,0,16) X(g9_isohi,0,22) X(g9_isohiv,0,22) X(g9_eo_multi,-6,6) X(g9_eo_centre,-6,6) X(g9_eo_spot,-6,6) \
     X(g9_night_lcd,0,1) X(g9_night_lcdlv,1,5) X(g9_night_evf,0,1) X(g9_night_evflv,1,5) X(g9_night_luma,0,1) X(g9_af_mag,0,3) X(g9_af_hold,0,1) X(g9_af_disp,0,2) X(g9_af_force,0,1) \
-    X(g9_fna_btn,0,9) X(g9_fna_fn,0,29) X(g9_fnb_btn,0,9) X(g9_fnb_fn,0,29) X(g9_lock_cursor,0,1) X(g9_lock_dial,0,1) X(g9_lock_disp,0,1) X(g9_rec_wb,0,1) \
+    X(g9_fna_btn,0,9) X(g9_fna_fn,0,28) X(g9_fnb_btn,0,9) X(g9_fnb_fn,0,28) X(g9_lock_cursor,0,1) X(g9_lock_dial,0,1) X(g9_lock_disp,0,1) X(g9_rec_wb,0,1) \
     X(g9_cs_slot,1,10) X(g9_cs_cslots,0,1) X(g9_boot,0,1) X(g9_cs_auto,0,1)
 extern config cfg;
 extern int film_wb_on, wb_shift_ab, wb_shift_gm;   /* per-film characteristic WB shift + user A/B & G/M fine-tune */
@@ -78,23 +77,40 @@ void feat_ip_edit(u8 *image, u32 type);
 void feat_splash(u32 now_ms);
 void feat_save(void); void feat_load(void); void feat_defaults(void);
 void feat_reset_all(void); const char *feat_cfg_state(void); const char *feat_boot_note(void); void feat_autosave_tick(u32 now, int open);   /* slim phase 2: automatic NOVA.CFG */
-/* settings profiles: snapshots a:\NOVAP1.CFG .. NOVAP8.CFG on the card; NOVA.CFG stays the active configuration */
-#define NOVA_PROFILES 8
-#define PROF_OK          0
-#define PROF_E_ARG      (-1)
-#define PROF_E_REC      (-2)   /* refused while recording */
-#define PROF_E_MISSING  (-3)   /* slot file does not exist */
-#define PROF_E_BAD      (-4)   /* damaged / invalid profile file */
-#define PROF_E_IO       (-5)   /* card write failed */
-#define PROF_E_NONE     (-6)   /* no saved profile to switch to */
-int  feat_profile_load(int slot);          /* load a profile, apply its settings, mark NOVA.CFG for saving */
-int  feat_profile_save(int slot);          /* save the current settings as a profile snapshot */
-int  feat_profile_delete(int slot);
-int  feat_profile_next(void);              /* load the next saved profile (wraps); returns the slot or <0 */
-int  feat_profile_prev(void);              /* load the previous saved profile (wraps); returns the slot or <0 */
-int  feat_profile_exists(int slot);        /* 1 = slot contains a valid profile file */
 #define NOVA_SCRATCH 6144                                 /* build 3: one file scratch for NOVA.CFG save/load, s9 My Menu persist, camset verify (all in NOVA's task, never at once) */
 extern char nova_scratch[NOVA_SCRATCH];
+/* NOVA Recipe v1: read-only picker for sparse looks in a:\NOVAREC\R1.NVR .. R8.NVR.
+ * The reader owns strict validation and reversible preview/commit; Android (MINH-99) owns the writer. */
+#define NOVA_RECIPES 8
+enum { RECIPE_ST_EMPTY = 0, RECIPE_ST_VALID = 1, RECIPE_ST_INVALID = 2, RECIPE_ST_UNREADABLE = 3, RECIPE_ST_BUSY = 4 };
+enum { RECIPE_E_OK = 0, RECIPE_E_ARG = -1, RECIPE_E_REC = -2, RECIPE_E_FS = -3, RECIPE_E_STATE = -4,
+       RECIPE_E_CHANGED = -5, RECIPE_E_APPLY = -6, RECIPE_E_PENDING = -7, RECIPE_E_EMPTY = -8 };
+enum { RECIPE_PREV_NONE = 0, RECIPE_PREV_PENDING = 1, RECIPE_PREV_APPLIED = 2, RECIPE_PREV_FAILED = 3 };
+int  feat_recipe_open(void);
+void feat_recipe_cancel(void);
+int  feat_recipe_active(void);
+int  feat_recipe_select(int slot);          /* highlight a slot: schedule preview or restore baseline on invalid/empty */
+void feat_recipe_set_bypass(int on);        /* live-preview off/on: restore the baseline or re-schedule the selected slot */
+int  feat_recipe_commit(int slot);          /* revalidate and commit the previewed valid slot; restores baseline on failure */
+void feat_recipe_tick(u32 now, int menu_open);
+int  feat_recipe_selected(void);
+int  feat_recipe_preview_state(void);
+int  feat_recipe_applied_slot(void);        /* 0-based slot matching the committed/current look, -1 none */
+int  feat_recipe_slot_status(int slot);
+const char *feat_recipe_slot_name(int slot);
+const char *feat_recipe_slot_error(int slot);
+const char *feat_recipe_slot_film(int slot);
+const char *feat_recipe_slot_variant_name(int slot);
+const char *feat_recipe_slot_lut(int slot);
+int  feat_recipe_slot_look(int slot);
+int  feat_recipe_slot_variant(int slot);
+int  feat_recipe_slot_strength(int slot);
+int  feat_recipe_slot_lut_kind(int slot);
+int  feat_recipe_slot_opacity(int slot);
+int  feat_recipe_slot_base(int slot);
+int  feat_recipe_valid_count(void);
+int  feat_recipe_has_entries(void);
+const char *feat_recipe_message(void);
 #define MAX_USER_LOOKS 12
 extern int n_user_looks;
 const look *look_get(int idx1);              /* 1-based: built-in library first, then looks read from the card */

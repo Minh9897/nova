@@ -5,6 +5,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 [Semantic Versioning](https://semver.org/). Each release lists the archive's SHA-256 and the
 loader API level it requires.
 
+## [1.1.0] - 2026-12-25
+
+Recipes from the NOVA Android app, film/LUT favorites and preview peek controls.
+
+Archive: `NOVA-1.1.0.zip`, SHA-256 `15b43f4d90e20127e0af53828a5594f63875b78470742681069d00d797fb293d`, loader API level `1`
+
+### Added
+- **Recipes**: *Tools > Recipes* and the **Recipe picker** NOVA Fn function open a read-only picker for up to eight
+  named sparse looks (`NOVAREC\R1.NVR` … `R8.NVR`) exported by the NOVA Android app. Live preview, APPLIED marker,
+  **DISP.** peek strip with ◂ / ▸ stepping and **PLAY** on/off comparison, commit with SET, and restore of the original
+  look on Back, half-press, card removal, recording or failure; non-recipe settings are left unchanged
+- **Film and Live LUT favorites**: star films and LUTs, FAV shelf tab and LUT favorites quick select; saved in
+  `NOVA.CFG`
+- **Preview peek toggle** for film/LUT previews and JPEG XMP preset metadata
+- **Recipe catalog**: `developer/gen/mkrecipe_catalog.py` and `developer/docs/recipe-catalog.json` for the Android app
+
+### Changed
+- Settings profiles (`NOVAPn.CFG`) removed in favor of Recipes; `NOVA.CFG` autosave is unchanged
+- Documentation and recipe picker screenshots
+
 ## [1.0.0] - 2026-12-02
 
 Initial public release.

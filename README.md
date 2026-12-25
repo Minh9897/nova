@@ -32,7 +32,7 @@ LUTs and video modes. **Take the card out and you have a completely normal camer
 into the camera's own memory.
 
 > [!IMPORTANT]
-> **NOVA is pre-release software.** I have tested the current release (**[v1.0.0](https://github.com/frxncyyy/nova/releases/tag/v1.0.0)**)
+> **NOVA is pre-release software.** I have tested the current release (**[v1.1.0](https://github.com/Minh9897/nova/releases/tag/v1.1.0)**)
 > in an emulator, in the PC simulator, and fully on my own **Lumix GX80 (region EG)** running firmware **1.2 and 1.3**
 > (including the Windows and Linux installers, Remove NOVA, all camera features, and the 1080p USB webcam). Read
 > [Safety and limitations](#safety-and-limitations) before you use it.
@@ -114,8 +114,9 @@ More screens: [docs/features.md](docs/features.md) and [docs/images/screens](doc
   Portuguese and Dutch partly translated. [More](docs/languages.md)
 - **Start-up indicator** – a small chip and/or the camera's lamp shows that NOVA is starting and when it is ready.
 - **Settings are saved automatically** on the card.
-- **Settings profiles** – save up to 8 NOVA configurations on the card and switch between them from *Tools >
-  Profiles* or one camera Fn button (**Profile: next**).
+- **Recipes** – preview and apply up to eight named sparse looks from the NOVA Android app (`NOVAREC\R1.NVR` …
+  `R8.NVR`) from *Tools > Recipes* or the **Recipe picker** NOVA Fn function, with a DISP. peek strip and PLAY
+  on/off comparison, without changing unrelated camera settings.
 - **Shutter count** in *About*.
 
 ### Connectivity
@@ -198,11 +199,11 @@ installer again for updates. Details: [docs/using-nova.md#updating](docs/using-n
 
 ## Download
 
-Download **[NOVA 1.0.0](https://github.com/frxncyyy/nova/releases/tag/v1.0.0)** from the
-[Releases page](https://github.com/frxncyyy/nova/releases): `NOVA-1.0.0.zip` (NOVA itself, for updates), the
-**NOVA Installer** for your computer (`NOVA-Installer-1.0.0-windows-x64.zip`, `…-macos-arm64.zip` for Apple Silicon,
-`…-macos-x64.zip` for Intel Macs, `…-linux-x64.tar.gz`) and the standalone **NOVA Webcam** app
-(`NOVA-Webcam-1.0.0-…`), each with its SHA-256 in `NOVA-1.0.0.zip.sha256`, `SHA256SUMS` and `SHA256SUMS-webcam`.
+Download **[NOVA 1.1.0](https://github.com/Minh9897/nova/releases/tag/v1.1.0)** from the
+[Releases page](https://github.com/Minh9897/nova/releases): `NOVA-1.1.0.zip` (NOVA itself, for updates, SHA-256 in
+`NOVA-1.1.0.zip.sha256`). The first-time **NOVA Installer** and standalone **NOVA Webcam** apps remain available from
+the [v1.0.0 release](https://github.com/Minh9897/nova/releases/tag/v1.0.0) (`NOVA-Installer-1.0.0-…`,
+`NOVA-Webcam-1.0.0-…`, `SHA256SUMS`, `SHA256SUMS-webcam`).
 
 ## Safety and limitations
 

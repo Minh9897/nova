@@ -295,7 +295,7 @@ def row_for(s, k):
     if k == 0 or s >= 8: return ROW_K0[s]
     if s == 4: return 0x29 + k
     return 9 + 5 * (k - 1) + [0, 1, 2, 0, 0, 3, 4, 0][s]
-LOOK_ROWS = sorted({row_for(s, k) for s in range(7) for k in range(4)})
+LOOK_ROWS = sorted({row_for(s, k) for s in range(11) for k in range(4)})
 def desc_word(r, k): return u32(DESC + 0x18 * r + 4 * k)
 def ours(a): return BASE <= a < END or FAR0 <= a < FAR1
 LSZ = u32(SYM['nova_look_size'])
@@ -786,7 +786,7 @@ if __name__ == '__main__':
     ft = rd(SYM['film_tab'], 2187); ct = rd(SYM['comp_tab'], 2187)
     check('film table = its NOVALUTS.BIN record; at Strength 100 the hardware table is that record exactly', ft == pack_tab(li) and ct == ft and ip_hooked())
     img, sec = ip_frame(7); check('film LUT reaches the register image (mode 7, flags 0x07)', struct.unpack_from('<H', sec, 8)[0] == 7 and sec[4] == 7)
-    check('LUT film base: every style row = the Standard record, families 0..4 = Standard family', all(rd(desc_word(r, 1), 42) == bytes(prog(0x59963c, 42)) for r in LOOK_ROWS) and all(rd(FAMT + 0x13e * k, 0x13e) == prog(FAMT, 0x13e) for k in range(5)) and rd(FAMT + 0x13e * 5, 4 * 0x13e) == prog(FAMT + 0x13e * 5, 4 * 0x13e))
+    check('LUT film base: every style row = the Standard record, families 0..7 = Standard family', all(rd(desc_word(r, 1), 42) == bytes(prog(0x59963c, 42)) for r in LOOK_ROWS) and all(rd(FAMT + 0x13e * k, 0x13e) == prog(FAMT, 0x13e) for k in range(8)) and rd(FAMT + 0x13e * 8, 0x13e) == prog(FAMT + 0x13e * 8, 0x13e))
     gd = u8(SYM['looks'] + LSZ * (lkp - 1) + 62)
     check('film loaded by hand: its default stills grain (%d) installs the grain-stage hooks (0x126694 %s)' % (gd, rd(0x126694, 4).hex()), (rd(0x126694, 4) != g0) == (gd > 0) and (u32(SYM['grain_cfg']) & 0xff) == [0, 0, 2, 4][gd] if gd else True)
     press('PLAY'); scan(0, 30); png('b2_02_detail')
@@ -868,11 +868,11 @@ if __name__ == '__main__':
     check('shelf SET loads the film (cfg.look = %d "Portrait 400")' % lk, cfgv('look') == lk)
     rep = [r for r in LOOK_ROWS if all(ours(desc_word(r, k)) for k in range(1, 5))]
     other = [r for r in range(0x2d) if r not in LOOK_ROWS]
-    check('look apply: all %d tone rows of the 7 styles re-pointed into NOVA memory (A..D)' % len(LOOK_ROWS), rep == LOOK_ROWS)
+    check('look apply: all %d tone rows of the 11 styles re-pointed into NOVA memory (A..D)' % len(LOOK_ROWS), rep == LOOK_ROWS)
     check('look apply: the other %d rows untouched' % len(other), all(rd(DESC + 0x18 * r, 0x18) == prog(DESC + 0x18 * r, 0x18) for r in other))
     fams = [rd(FAMT + 0x13e * k, 0x13e) != prog(FAMT + 0x13e * k, 0x13e) for k in range(9)]
     lutfilm = s16(SYM['looks'] + LSZ * (lk - 1) + 60) >= 0
-    check('look apply: colour families 0..4 written (LUT film: = Standard family), 5..8 untouched (has_fam %d)' % has_fam, (all(rd(FAMT + 0x13e * k, 0x13e) == prog(FAMT, 0x13e) for k in range(5)) if lutfilm else (not has_fam or all(fams[:5]))) and not any(fams[5:]))
+    check('look apply: colour families 0..7 written (LUT film: = Standard family), 8 untouched (has_fam %d)' % has_fam, (all(rd(FAMT + 0x13e * k, 0x13e) == prog(FAMT, 0x13e) for k in range(8)) if lutfilm else (not has_fam or all(fams[:8]))) and not any(fams[8:]))
     check('look apply: refresh request word 0x0206fc5c set', u32(REQ) & 1)
     press('MENU'); scan(0, 20)
     check('shelf SET again unloads: rows and families byte-identical to the firmware image', cfgv('look') == 0 and rd(DESC, 0x2d * 0x18) == prog(DESC, 0x2d * 0x18) and rd(FAMT, 9 * 0x13e) == prog(FAMT, 9 * 0x13e))

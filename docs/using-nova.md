@@ -122,14 +122,14 @@ camera's own screen (for example Photo Style) open that screen and come back to 
 - **Quick selection:** from NOVA Home, press **PLAY** or tap **LUT favorites**. Use the dial or arrows to
   highlight a favorite and press **SET**, or tap its row. **DISP.** lets you cycle through just your favorites live.
   In Live LUT, press **Fn1** or tap **Favorites** / **All LUTs** to switch lists.
-- Favorites are saved in `NOVA.CFG` and included when you save a settings profile.
+- Favorites are saved in `NOVA.CFG`.
 
-### Switch a film or LUT on and off while previewing
+### Switch a film, LUT or recipe on and off while previewing
 
-On the film shelf press **DISP.** (*Try live*), or on the Live LUT screen press **DISP.** (*Peek*), to shrink the menu
-to the live strip with the picture visible. Use ◂ / ▸ to change the selection live, then press **PLAY** — or tap the
-name in the strip — to switch the selected film or LUT off and on for comparison. Leaving the strip with **DISP.** or a
-half-press re-applies the selected effect.
+On the film shelf press **DISP.** (*Try live*), or on the Live LUT or Recipes screen press **DISP.** (*Peek*), to
+shrink the menu to the live strip with the picture visible. Use ◂ / ▸ to change the selection live, then press
+**PLAY** — or tap the name in the strip — to switch the selected film, LUT or recipe off and on for comparison.
+Leaving the strip with **DISP.** or a half-press re-applies the selected effect.
 
 <p>
   <img src="images/screens/s9-photo.png" alt="S9-style menu, Photo tab" width="45%">
@@ -146,23 +146,48 @@ menu is closed. You never need to save by hand.
 - **Reset everything:** *Tools > Reset NOVA settings* (it asks first), or delete `NOVA.CFG` on the computer.
 - Files named `NOVA.RUN`, `NOVA.NEW` and `NOVACS01.BIN`, `NOVACS02.BIN`, … also belong to NOVA. Leave them.
 
-### Profiles: store settings and switch quickly
+### Recipes: named looks from the SD card
 
-*Tools > Profiles* stores up to 8 complete snapshots of your NOVA settings in `NOVAP1.CFG` … `NOVAP8.CFG` on the
-card. `NOVA.CFG` stays the active configuration and keeps autosaving; loading or saving a profile updates it when
-the menu closes (or a moment later when switching with the Fn button).
+*Tools > Recipes* opens a read-only picker for up to eight **named looks** written by the NOVA Android exporter
+([MINH-99](https://github.com/Minh9897/nova-mobile)) into `NOVAREC\R1.NVR` … `NOVAREC\R8.NVR` on the card. A recipe
+replaces only the image look fields — film, variant and strength, Live LUT (built-in or `LUTS\<STEM>.CUB`), LUT base and
+opacity, film WB and manual WB shift, stills grain level/type, tone tuner and the eight-band colour mixer — and leaves
+exposure, native WB mode, video modes/bitrate, texture, frame guides, touch, language, favourites, Fn assignments and
+My Menu alone, so omitted fields cannot reset unrelated camera settings.
 
-- **Slot** – choose 1–8; **Slot state** shows saved / empty / active.
-- **Save to slot** – write the current settings to that slot and make it the active profile.
-- **Load from slot** – restore that snapshot and apply its settings immediately; refused while recording.
-- **Next profile** / **Previous profile** – load the next or previous saved slot, wrapping around.
-- **Delete slot** – remove that snapshot; the current settings are unchanged.
+- **Card layout:** one file per slot, absence = empty. The filename alone chooses **R1 … R8**. Custom LUTs go in the
+  existing `LUTS\` folder with 8.3 names (for example `LUTS\WARM.CUB`). Recipe files are
+  at most 512 bytes, LF only, with a final `crc32=` line; a damaged or missing asset is reported in the picker and is
+  never applied as a partial look.
+- **Preview and commit:** highlighting a valid slot previews it live; moving quickly ends on the newest selection.
+  All eight slots fit on one screen. The dial and left/right arrows skip empty and broken slots when a usable look
+  exists. Use up/down or tap a **CHECK** row to see what went wrong. **APPLIED** marks the original matching look;
+  **Preview** is temporary. The **Apply** button appears only when the preview is ready.
+  **DISP.** enters the peek strip: ◂ / ▸ step recipes live and **PLAY** switches between the preview and the original.
+  Press **DISP.** again to return to the list. **SET** commits the displayed look and returns to shooting. **Back**,
+  half-press, menu dismissal, card removal or a failed apply restore the original look. Uncommitted previews never
+  leave an applied marker; a stills-grain hook is only installed after a committed recipe, not while browsing.
+- **Recording / card safety:** the picker refuses entry or commit while recording, during an unsafe start, or when the
+  filesystem is unavailable/busy. If recording starts during a preview, the preview is cancelled and the original look
+  restored before capture.
+- **Saving:** only a successful SET marks the normal `NOVA.CFG` autosave; it is written when the menu closes and the
+  camera is safe to write. LUT opacity is saved as `lut_opacity` (older configs without it keep 100%), and a committed
+  card LUT records only that LUT's selected base. If saving is deferred or fails, the look is applied in RAM but is not
+  claimed as saved.
+- **Fn button:** assign **Recipe picker** in *Interface > NOVA Fn* (last entry of the function list) to open the picker
+  directly from shooting.
 
-For one-button switching, assign **Profile: next** or **Profile: Back** in *Interface > NOVA Fn* (function A or B)
-to a camera Fn button. Each press loads the next/previous saved profile and shows its number in the status chip;
-while a profile is active the status chip in live view also shows it as **P1** … **P8**. Profile snapshots are
-plain `NOVA.CFG`-format files, so you can also back them up or copy them between cards. Video modes are only
-applied when the camera is set up for them, just like at start-up.
+<p>
+  <img src="images/screens/recipes-normal.png" alt="Recipes picker with valid slots and applied marker" width="49%">
+  <img src="images/screens/recipes-empty.png" alt="Recipes picker explaining where to copy recipe files" width="49%">
+</p>
+<p>
+  <img src="images/screens/recipes-error.png" alt="Recipes picker showing a damaged recipe diagnostic" width="49%">
+</p>
+
+The machine-readable catalog for the Android exporter (film keys, variant names, built-in LUT names, V-Log companion
+rules and conflicts) is generated by `developer/gen/mkrecipe_catalog.py` from `src/looks.c` and the release
+`NOVALUTS.BIN`; the current extraction is in `developer/docs/recipe-catalog.json`.
 
 Video modes (open gate, 4K 24p, hidden quality, 4K bitrate) are re-applied at start-up only if the camera is set up
 for them; otherwise they stay off and NOVA shows a note.

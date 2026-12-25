@@ -38,7 +38,7 @@ static const char *const FN_FUNC[] = {"None", "AF point scope", "Night mode",
     "WB: AWB", "WB: Daylight", "WB: Cloudy", "WB: Shade", "WB: Incandescent", "WB: Flash", "WB: White set 1", "WB: White set 2", "WB: White set 3", "WB: White set 4", "WB: Colour temp.",
     "Style: Standard", "Style: Vivid", "Style: Natural", "Style: Monochrome", "Style: L.Monochrome", "Style: Scenery", "Style: Portrait", "Style: Custom", "Style: Cinelike D", "Style: Cinelike V",
     "Video record", "Rec / playback switch", "Operation lock",
-    "Open NOVA", "Profile: next", "Profile: Back"};          /* slim: replaces the separate "Fn button for NOVA" (Interface); the Rating 1..5 entries (cut) are gone */
+    "Open NOVA", "Recipe picker"};          /* slim: replaces the separate "Fn button for NOVA" (Interface); the Rating 1..5 entries (cut) are gone. Recipe picker last (28) */
 #define FN_N N(FN_FUNC)
 int g9p_fn_id(int i)
 {
@@ -47,13 +47,13 @@ int g9p_fn_id(int i)
     if (i <= 13) return G9FN_WB_AWB + (i - 3);
     if (i <= 23) return G9FN_PS_STANDARD + (i - 14);
     if (i <= 26) return G9FN_VIDEO_REC + (i - 24);
-    return i == 27 ? G9P_FN_OPEN_NOVA : i == 28 ? G9P_FN_NEXT_PROFILE : G9P_FN_BACK_PROFILE;   /* 27..29: handled here, not by g9_fn_run */
+    return i == 27 ? G9P_FN_OPEN_NOVA : G9P_FN_RECIPE;   /* 27..28: handled here, not by g9_fn_run */
 }
 
 /* ------------------------------------------------------------------ state */
 static int ae_init = 1, night_init = 1, fn_init = 1;        /* 1 = not tried yet, 0 ok, <0 refused */
 static int ae_on, night_on, fn_on_any, booted;
-static volatile int profile_req;                            /* Fn "Profile: next/Back" pressed in the UI task: +1 / -1 */
+static volatile int recipe_req;                             /* Fn "Recipe picker": open from NOVA's task, never in the Fn callback */
 char g9p_status_text[64];   /* last G9 action result (read by emu.py) */
 #define status g9p_status_text
 static void st(const char *a, const char *b) { status[0] = 0; s_cat(status, a); if (b) s_cat(status, b); }
@@ -142,8 +142,7 @@ int g9p_fn_code(int code)                                    /* UI task */
     int id = g9p_fn_id(*FN_FN_V[k]), r;
     if (!id) return 1;
     if (id == G9P_FN_OPEN_NOVA) { nova_request_open(); r = 1; }                                    /* only flags NOVA's task (UI task context) */
-    else if (id == G9P_FN_NEXT_PROFILE) { profile_req = 1; r = 1; }                                /* file I/O runs in NOVA's task */
-    else if (id == G9P_FN_BACK_PROFILE) { profile_req = -1; r = 1; }
+    else if (id == G9P_FN_RECIPE) { recipe_req = 1; r = 1; }                                       /* file I/O and menu open run in NOVA's task */
     else r = g9_fn_run(id, 1);
     fn_last_id = id; fn_last_r = r; fn_seq++;
     return 1;
@@ -307,13 +306,9 @@ void g9p_tick(u32 now, int menu_open)
         if (now - boot_t >= DLY[boot_retry]) { boot_retry++; fn_apply(); }
     }
     if (now - slow >= 150) { slow = now; if (night_on) g9_night_poll(); }
-    if (profile_req) {
-        int dir = profile_req; profile_req = 0;
-        int r = dir > 0 ? feat_profile_next() : feat_profile_prev();
-        if (r > 0) { char b[24]; b[0] = 0; char *p = s_cat(b, "Profile "); p += fmt_int(p, r); feat_note(b, 1800); }
-        else if (r == PROF_E_REC) feat_note("Profile: not while recording", 1800);
-        else if (r == PROF_E_NONE) feat_note("No saved profiles", 1800);
-        else feat_note("Profile: refused", 1600);
+    if (recipe_req) {
+        recipe_req = 0;
+        if (menu_recipe_open() < 0) feat_note(feat_recipe_message(), 2200);
     }
     if (fn_seq != fn_seq_seen) {                             /* report Fn results from the UI task */
         fn_seq_seen = fn_seq;
